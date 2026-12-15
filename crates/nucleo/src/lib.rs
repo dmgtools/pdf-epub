@@ -239,7 +239,12 @@ static OCR: std::sync::OnceLock<Result<Vec<std::sync::Mutex<ocr::Ocr>>, String>>
 #[cfg(feature = "ocr")]
 fn leer_con_ocr(carpeta: Option<&Path>, img: &image::RgbImage) -> Result<Vec<pdf::LineaOcr>, Error> {
     let motores = OCR.get_or_init(|| {
-        let dir = ocr::carpeta(carpeta).ok_or_else(|| "no se encuentra la carpeta ocr/ con los modelos".to_string())?;
+        // Con los modelos ya leídos (el proceso aislado de Android), la carpeta no se usa
+        let dir = if ocr::hay_modelos() {
+            PathBuf::new()
+        } else {
+            ocr::carpeta(carpeta).ok_or_else(|| "no se encuentra la carpeta ocr/ con los modelos".to_string())?
+        };
         let (n, hilos) = reparto_ocr();
         (0..n).map(|_| ocr::Ocr::cargar(&dir, hilos).map(std::sync::Mutex::new).map_err(|e| e.to_string())).collect()
     });

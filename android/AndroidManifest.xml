@@ -55,6 +55,14 @@
             </intent-filter>
         </activity>
 
+        <!-- El proceso en el que se lee cada PDF: otro usuario, sin permisos (ni los de arriba), sin red ni acceso a los
+             archivos. Recibe abierto lo que necesita (Aislado.java) -->
+        <service
+            android:name=".Aislado"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":aislado" />
+
         <service
             android:name=".ServicioConversion"
             android:exported="false"

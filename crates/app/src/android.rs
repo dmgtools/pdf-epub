@@ -3,8 +3,9 @@
 //! archivos y carpetas, el permiso «Acceso a todos los archivos», abrir el EPUB con el lector, el portapapeles y
 //! las notificaciones del servicio en primer plano.
 //!
-//! Java nunca llama a Rust: guarda lo que llega (PDF de «Abrir con» o «Compartir», archivos elegidos, «Cancelar» de
-//! la notificación) y un temporizador de Rust lo recoge cada 300 ms.
+//! La actividad nunca llama a Rust: guarda lo que llega (PDF de «Abrir con» o «Compartir», archivos elegidos,
+//! «Cancelar» de la notificación) y un temporizador de Rust lo recoge cada 300 ms. Lo único de Java que llama a Rust
+//! es el servicio aislado (`Aislado.java`), en otro proceso, para leer el PDF que le da la app.
 
 use crate::*;
 use jni::objects::{JObject, JString, JValue, JValueOwned};
@@ -13,6 +14,7 @@ use jni::{Env, JavaVM, jni_sig, jni_str};
 use slint::android::AndroidApp;
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::cell::Cell;
+use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, OwnedFd};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock, RwLock};
@@ -136,6 +138,45 @@ fn acceso_total() -> bool {
     java_bool("tieneAccesoTotal")
 }
 
+// ---- El proceso aislado en el que se leen los PDF ----
+
+/// Lanza y suelta los servicios aislados con la actividad (Java).
+struct LanzadorJava;
+
+impl aislado::Lanzador for LanzadorJava {
+    fn lanzar(&self, canal: BorrowedFd, pdf: BorrowedFd, ocr: Option<[BorrowedFd; 3]>) -> Option<i32> {
+        let [det, rec, dict] = ocr.map_or([-1; 3], |o| o.map(|f| f.as_raw_fd()));
+        let numeros = [canal.as_raw_fd(), pdf.as_raw_fd(), det, rec, dict].map(JValue::Int);
+        con_actividad(|env, a| env.call_method(a, jni_str!("lanzarAislado"), jni_sig!("(IIIII)I"), &numeros)?.i()).filter(|id| *id > 0)
+    }
+
+    fn soltar(&self, id: i32) {
+        con_actividad(|env, a| env.call_method(a, jni_str!("soltarAislado"), jni_sig!("(I)V"), &[JValue::Int(id)]).map(|_| ()));
+    }
+}
+
+/// El servicio aislado (otro proceso, sin permisos): lee el PDF con lo que le ha dado la app, abierto. Los números que
+/// no llegan son -1 (sin OCR).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_danimagan_pdfepub_Aislado_leer(
+    _env: *mut jni::sys::JNIEnv,
+    _clase: jni::sys::jclass,
+    canal: jni::sys::jint,
+    pdf: jni::sys::jint,
+    det: jni::sys::jint,
+    rec: jni::sys::jint,
+    dict: jni::sys::jint,
+) {
+    // SAFETY: Java los ha soltado (detachFd) para dárselos a Rust, que pasa a ser su dueño
+    let fd = |n: jni::sys::jint| (n >= 0).then(|| unsafe { OwnedFd::from_raw_fd(n) });
+    let (Some(canal), Some(pdf)) = (fd(canal), fd(pdf)) else { return };
+    let ocr = match (fd(det), fd(rec), fd(dict)) {
+        (Some(d), Some(r), Some(c)) => Some([d, r, c]),
+        _ => None,
+    };
+    aislado::atender(canal, pdf, ocr);
+}
+
 // ---- La app ----
 
 #[unsafe(no_mangle)]
@@ -160,6 +201,7 @@ fn android_main(app: AndroidApp) {
     if let Some(d) = datos {
         let _ = CARPETA_DATOS.set(PathBuf::from(d));
     }
+    aislado::usar_lanzador(Box::new(LanzadorJava));
 
     slint::android::init(app).expect("no se puede iniciar Slint");
     let a = ajustes::cargar();
@@ -170,6 +212,7 @@ fn android_main(app: AndroidApp) {
     ventana.set_ajustes(a);
     ventana.set_version(nucleo::VERSION.into());
     ventana.set_en_android(true);
+    ventana.set_proteccion(0);
     ventana.set_tamano_sistema(sistema::tamano_texto().porcentaje);
     ventana.set_falta_permiso(!acceso_total());
 

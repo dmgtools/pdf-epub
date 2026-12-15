@@ -213,31 +213,15 @@ fn hilo_de_conversion(ordenes: mpsc::Receiver<Orden>, cancelado: Arc<AtomicBool>
     }
 }
 
-/// Quien lee cada PDF: en Windows y Linux, un proceso aislado nuevo para cada uno.
-#[cfg(not(target_os = "android"))]
+/// Quien lee cada PDF: un proceso aislado nuevo para cada uno (en Android, un servicio aislado).
 type Lector = aislado::Taller;
-/// En Android, de momento, este mismo proceso (fase 3 del plan: el servicio aislado).
-#[cfg(target_os = "android")]
-type Lector = nucleo::Pdfium;
 
-#[cfg(not(target_os = "android"))]
 fn preparar(op: &nucleo::Opciones) -> Result<Lector, nucleo::Error> {
     aislado::Taller::nuevo(None, op.carpeta_ocr.as_deref())
 }
 
-#[cfg(target_os = "android")]
-fn preparar(_: &nucleo::Opciones) -> Result<Lector, nucleo::Error> {
-    nucleo::pdf::cargar_pdfium(None)
-}
-
-#[cfg(not(target_os = "android"))]
 fn convertir(t: &Lector, ruta: &Path, op: &nucleo::Opciones, progreso: &mut dyn FnMut(nucleo::Evento), cancelado: &AtomicBool) -> nucleo::Estado {
     nucleo::convertir_con(ruta, op, progreso, cancelado, &mut |ruta, encargo, progreso, parar| t.leer(ruta, encargo, progreso, parar))
-}
-
-#[cfg(target_os = "android")]
-fn convertir(p: &Lector, ruta: &Path, op: &nucleo::Opciones, progreso: &mut dyn FnMut(nucleo::Evento), cancelado: &AtomicBool) -> nucleo::Estado {
-    nucleo::convertir(p, ruta, op, progreso, cancelado)
 }
 
 fn archivo_en_espera(ruta: &Path) -> Archivo {

@@ -82,7 +82,7 @@ pub fn avisado(_que: &str) -> bool {
 
 /// Ya dentro, antes de leer el PDF: se encierra. Solo puede leer PDFium, el OCR y lo que necesita del sistema.
 pub fn encerrar(leer: &[&std::path::Path]) -> bool {
-    crate::linux::encerrar(leer, memoria())
+    crate::linux::encerrar(leer, Some(memoria()))
 }
 
 /// Memoria virtual que puede reservar: 4 GB y 3 GB más por cada motor del OCR (de 7 a 16 GB). Es la reservada, no la

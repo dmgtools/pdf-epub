@@ -29,11 +29,11 @@ rustls = { version = "0.23", optional = true, default-features = false, features
 sha2 = { version = "0.10", optional = true }
 minisign-verify = { version = "0.3", optional = true }
 serde_json = { version = "1", optional = true }
-
-# Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles, y el proceso aislado en
-# el que se leen los PDF
-[target.'cfg(not(target_os = "android"))'.dependencies]
+# El proceso aislado en el que se leen los PDF
 aislado = { path = "../aislado" }
+
+# Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles
+[target.'cfg(not(target_os = "android"))'.dependencies]
 slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-030", "system-tray"] }
 # Diálogos de abrir archivos y carpetas del sistema (revisado el 08/12/2026: ver el plan)
 rfd = "0.18"

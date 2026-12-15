@@ -5,14 +5,20 @@ import android.app.NativeActivity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.IBinder;
+import android.os.Parcel;
+import android.os.ParcelFileDescriptor;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
@@ -25,12 +31,17 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * La actividad de «pdf->epub». La interfaz y la conversión están en Rust (libpdfepub.so, con Slint); esta clase
  * hace lo que solo se puede hacer desde Java: recibir los PDF de «Abrir con» y «Compartir», los selectores de
  * archivos y carpetas del sistema, el permiso «Acceso a todos los archivos», abrir el EPUB con el lector y las
- * notificaciones (ServicioConversion).
+ * notificaciones (ServicioConversion), y lanzar el proceso aislado en el que se lee cada PDF (Aislado).
  *
  * Rust llama a los métodos públicos de abajo por JNI. Ninguno espera: lo que llega (archivos elegidos, «Cancelar»
  * de la notificación) se guarda aquí y Rust lo recoge con tomarPendientes() y cancelacionPedida().
@@ -536,6 +547,67 @@ public class MainActivity extends NativeActivity {
         synchronized (copias) {
             for (File f : copias) f.delete();
             copias.clear();
+        }
+    }
+
+    // ---- El proceso aislado (Aislado.java) ----
+
+    private static final AtomicInteger AISLADOS = new AtomicInteger();
+    private static final Map<Integer, ServiceConnection> CONEXIONES = new ConcurrentHashMap<>();
+
+    /**
+     * Lanza un proceso aislado nuevo y le da el socket, el PDF y, si det no es -1, los tres archivos del OCR. Espera
+     * hasta que arranca (como mucho 20 s). Devuelve con qué soltarlo, o -1 si no se puede. Los descriptores siguen
+     * siendo de Rust: aquí se copian.
+     */
+    public int lanzarAislado(int canal, int pdf, int det, int rec, int dict) {
+        int id = AISLADOS.incrementAndGet();
+        Context c = getApplicationContext();
+        CountDownLatch listo = new CountDownLatch(1);
+        IBinder[] binder = new IBinder[1];
+        ServiceConnection conexion = new ServiceConnection() {
+            @Override public void onServiceConnected(ComponentName n, IBinder b) { binder[0] = b; listo.countDown(); }
+            @Override public void onServiceDisconnected(ComponentName n) {}
+        };
+        Intent intent = new Intent(c, Aislado.class);
+        ArrayList<ParcelFileDescriptor> copias = new ArrayList<>();
+        Parcel datos = Parcel.obtain();
+        try {
+            // Desde Android 10, un proceso distinto para cada uno aunque se lean varios a la vez
+            boolean ok = Build.VERSION.SDK_INT >= 29
+                    ? c.bindIsolatedService(intent, Context.BIND_AUTO_CREATE, "pdf" + id, getMainExecutor(), conexion)
+                    : c.bindService(intent, conexion, Context.BIND_AUTO_CREATE);
+            CONEXIONES.put(id, conexion);
+            if (!ok || !listo.await(20, TimeUnit.SECONDS)) throw new Exception("el proceso aislado no arranca");
+            for (int fd : new int[] {canal, pdf}) copias.add(ParcelFileDescriptor.fromFd(fd));
+            if (det >= 0) for (int fd : new int[] {det, rec, dict}) copias.add(ParcelFileDescriptor.fromFd(fd));
+            datos.writeFileDescriptor(copias.get(0).getFileDescriptor());
+            datos.writeFileDescriptor(copias.get(1).getFileDescriptor());
+            datos.writeInt(det >= 0 ? 1 : 0);
+            for (int i = 2; i < copias.size(); i++) datos.writeFileDescriptor(copias.get(i).getFileDescriptor());
+            // Sin esperar respuesta: el libro llega por el socket
+            binder[0].transact(Aislado.LEER, datos, null, IBinder.FLAG_ONEWAY);
+            return id;
+        } catch (Exception e) {
+            Log.w(ETIQUETA, "no se puede lanzar el proceso aislado", e);
+            soltarAislado(id);
+            return -1;
+        } finally {
+            datos.recycle();
+            for (ParcelFileDescriptor p : copias) {
+                try { p.close(); } catch (Exception e) { /* ya cerrado */ }
+            }
+        }
+    }
+
+    /** Suelta el proceso aislado: Android lo cierra, aunque esté ocupado. */
+    public void soltarAislado(int id) {
+        ServiceConnection c = CONEXIONES.remove(id);
+        if (c == null) return;
+        try {
+            getApplicationContext().unbindService(c);
+        } catch (Exception e) {
+            Log.w(ETIQUETA, "no se puede soltar el proceso aislado", e);
         }
     }
 }

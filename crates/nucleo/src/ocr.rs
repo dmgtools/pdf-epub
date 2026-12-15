@@ -45,6 +45,25 @@ fn es_latino(c: &str) -> bool {
 /// El entorno de ONNX Runtime: uno por proceso.
 static ENTORNO: OnceLock<Result<ort::environment::Environment, String>> = OnceLock::new();
 
+/// Los modelos y el diccionario ya leídos. En Android, el proceso aislado no puede abrir la carpeta del OCR: los
+/// recibe abiertos y los lee antes de encerrarse.
+pub struct Modelos {
+    pub det: Vec<u8>,
+    pub rec: Vec<u8>,
+    pub dict: String,
+}
+
+static MODELOS: OnceLock<Modelos> = OnceLock::new();
+
+/// A partir de aquí, el OCR usa estos modelos y no los de ninguna carpeta.
+pub fn usar_modelos(m: Modelos) {
+    let _ = MODELOS.set(m);
+}
+
+pub(crate) fn hay_modelos() -> bool {
+    MODELOS.get().is_some()
+}
+
 /// Busca la carpeta del OCR: la indicada, la variable `PDF_EPUB_OCR`, o `ocr/` junto al ejecutable.
 pub fn carpeta(indicada: Option<&Path>) -> Option<PathBuf> {
     let mut candidatas: Vec<PathBuf> = Vec::new();
@@ -96,12 +115,18 @@ impl Ocr {
                 // un libro escaneado, igual de rápido y con el mismo resultado)
                 .and_then(|b| b.with_memory_pattern(false).map_err(Into::into))
 
-                .and_then(|mut b| b.commit_from_file(carpeta_ocr.join(modelo)))
+                .and_then(|mut b| match MODELOS.get() {
+                    Some(m) => b.commit_from_memory(if modelo == "det.onnx" { &m.det } else { &m.rec }),
+                    None => b.commit_from_file(carpeta_ocr.join(modelo)),
+                })
                 .map_err(|e| falla(format!("{modelo}: {e}")))
         };
         let det = sesion("det.onnx")?;
         let rec = sesion("rec.onnx")?;
-        let dicc = std::fs::read_to_string(carpeta_ocr.join("dict.txt")).map_err(|e| falla(e.to_string()))?;
+        let dicc = match MODELOS.get() {
+            Some(m) => m.dict.clone(),
+            None => std::fs::read_to_string(carpeta_ocr.join("dict.txt")).map_err(|e| falla(e.to_string()))?,
+        };
         let mut caracteres = vec![String::new()];
         caracteres.extend(dicc.lines().map(str::to_string));
         caracteres.push(" ".to_string());

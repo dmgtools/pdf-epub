@@ -5,10 +5,15 @@ use crate::sistema;
 use nucleo::{Encargo, Error, Evento, Leido};
 use std::path::Path;
 
+#[cfg(not(target_os = "android"))]
 pub fn atender() {
     // Un fallo cierra el proceso sin escribir nada ni avisar al sistema, que podría guardar un volcado con texto del PDF
     std::panic::set_hook(Box::new(|_| std::process::exit(101)));
-    let Some(mut canal) = sistema::preparar_aislado() else { std::process::exit(102) };
+    let Some(canal) = sistema::preparar_aislado() else { std::process::exit(102) };
+    atender_por(canal);
+}
+
+pub fn atender_por(mut canal: Canal) {
     let Ok((Orden::Leer { pdfium, encargo, archivo }, _)) = canal.recibir::<Orden>() else { std::process::exit(103) };
     // Antes de abrir el PDF, encerrado del todo: si no se puede, no se abre
     let legibles: Vec<&Path> = std::iter::once(pdfium.as_path()).chain(encargo.carpeta_ocr.as_deref()).collect();
@@ -29,6 +34,13 @@ pub fn atender() {
 
 fn leer(canal: &mut Canal, pdfium: &Path, encargo: &Encargo, archivo: u64) -> Result<Leido, Error> {
     let fuente = nucleo::pdf::Fuente::de_archivo(sistema::heredado(archivo).ok_or_else(|| Error::Lectura(String::new()))?);
+    // En Android, PDFium va dentro del APK: se carga por su nombre
+    #[cfg(target_os = "android")]
+    let pdfium = {
+        let _ = pdfium;
+        nucleo::pdf::cargar_pdfium(None)?
+    };
+    #[cfg(not(target_os = "android"))]
     let pdfium = nucleo::pdf::enlazar_pdfium(pdfium)?;
     let mut progreso = |e: Evento| {
         let (ocr, pagina, de) = match e {

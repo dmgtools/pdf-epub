@@ -16,6 +16,8 @@ crate-type = ["cdylib"]
 jni = "0.21"
 libc = "0.2"
 pdfium-render = "0.9.7"
+# Fase 3: el mismo encierro (seccomp) que usa la app en su servicio aislado
+aislado = { path = "../../crates/aislado" }
 ort = { git = "https://github.com/pykeio/ort", rev = "2092bf40d07032e2eec459e0942a953e97153a88", default-features = false, features = ["load-dynamic"] }
 
 [profile.release]

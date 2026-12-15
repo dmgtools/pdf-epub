@@ -19,6 +19,9 @@ libc = "0.2"
 # archivos ni abrir programas). Revisados en la fase 0 del plan: del proyecto oficial de Landlock y de rust-vmm
 [target.'cfg(target_os = "linux")'.dependencies]
 landlock = "0.4.8"
+
+# En Android, seccomp se añade al aislamiento del propio sistema (isolatedProcess)
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 seccompiler = "0.5.0"
 
 [target.'cfg(windows)'.dependencies]

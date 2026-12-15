@@ -29,9 +29,9 @@ en la tabla de estado de ese plan.
 
 ## Proceso aislado (`crates/aislado`)
 
-- **Los PDF se leen siempre en el proceso aislado:** en Windows y Linux, la app y la orden de terminal usan
+- **Los PDF se leen siempre en el proceso aislado:** en Windows, Linux y Android, la app y la orden de terminal usan
   `aislado::Taller::leer` con `nucleo::convertir_con`, nunca `nucleo::convertir`, `leer_libro` ni `cargar_pdfium`
-  directamente. `nucleo::convertir` es solo para las pruebas, los ejemplos y Android hasta su fase 3. No hay modo sin
+  directamente. `nucleo::convertir` es solo para las pruebas y los ejemplos. No hay modo sin
   aislar: si no se puede crear, el PDF no se abre (`Error::SinAislar`).
 - **El ejecutable es también el proceso aislado:** cada `main` empieza por `aislado::si_soy_el_aislado()`.
 - **Lo que devuelve no es de fiar:** el libro llega por partes y se comprueba (tamaños máximos, firma de cada imagen).
@@ -41,6 +41,11 @@ en la tabla de estado de ese plan.
   de 4 GB más 3 por motor del OCR, sin volcados, Landlock (solo lee PDFium, el OCR, `/usr`, `/lib`… y lo suyo de
   `/proc` y `/sys`) y seccomp (sin red, sin escribir archivos, sin abrir programas ni tocar otros procesos). Entorno
   vacío y sin salida de errores (salvo con `PDF_EPUB_DEPURAR`). Sin Landlock sigue, y «Acerca de» lo dice. Solo x86-64.
+- **Android:** un servicio `isolatedProcess` (`Aislado.java`), uno nuevo por PDF (`bindIsolatedService`), que lanza
+  y suelta la actividad (`lanzarAislado`, `soltarAislado`) por el `Lanzador` que la app da a `aislado` al arrancar.
+  Recibe abiertos un socket, el PDF y los modelos del OCR (los lee a memoria: `nucleo::ocr::usar_modelos`), y se
+  encierra con el mismo seccomp de `linux.rs` (a todos los hilos; sin Landlock ni límite de memoria). Es lo único de
+  Java que llama a Rust (`Java_io_github_danimagan_pdfepub_Aislado_leer`). x86-64 y ARM de 64 bits.
 - **La prueba** es `crates/aislado/tests/aislamiento.rs`: intenta desde dentro leer, escribir, conectarse, abrir
   programas, tocar otros procesos y pasarse de memoria, y que Cancelar lo cierre. En Linux, `cargo test -p aislado`.
   En Windows se compila con `AR_x86_64_pc_windows_msvc=llvm-ar-21 cargo xwin test --no-run --target

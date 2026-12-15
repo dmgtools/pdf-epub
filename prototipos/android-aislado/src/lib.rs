@@ -31,6 +31,21 @@ pub extern "system" fn Java_io_github_danimagan_prototipoaislado_Aislado_trabaja
     let _ = writeln!(r, "conectarse a internet: {}", si_no(std::net::TcpStream::connect_timeout(&red, std::time::Duration::from_secs(3)).is_ok()));
     let _ = writeln!(r, "abrir un programa: {}", si_no(std::process::Command::new("/system/bin/ls").output().is_ok()));
 
+    // Fase 3: el encierro de la app (seccomp, a todos los hilos), y otra vez
+    let _ = writeln!(r, "-- encerrar con seccomp: {}", if aislado::encerrar_sin_mas() { "bien" } else { "FALLA" });
+    let _ = writeln!(r, "abrir un programa: {}", si_no(std::process::Command::new("/system/bin/ls").output().is_ok()));
+    let _ = writeln!(r, "fork: {}", si_no({
+        let p = unsafe { libc::fork() };
+        if p == 0 { unsafe { libc::_exit(0) } }
+        p > 0
+    }));
+    let _ = writeln!(r, "crear un socket: {}", si_no(unsafe { libc::socket(libc::AF_UNIX, libc::SOCK_STREAM, 0) } >= 0));
+    let _ = writeln!(r, "conectarse a internet: {}", si_no(std::net::TcpStream::connect_timeout(&red, std::time::Duration::from_secs(3)).is_ok()));
+    let _ = writeln!(r, "señal a otro proceso (1): {}", si_no(unsafe { libc::kill(1, 0) } == 0 || std::io::Error::last_os_error().raw_os_error() != Some(libc::EPERM)));
+    let _ = writeln!(r, "abrir para escribir /proc/self/comm: {}", si_no(std::fs::OpenOptions::new().write(true).open("/proc/self/comm").is_ok()));
+    let hilo = std::thread::spawn(|| std::process::Command::new("/system/bin/ls").output().is_ok()).join().unwrap_or(false);
+    let _ = writeln!(r, "abrir un programa desde otro hilo: {}", si_no(hilo));
+
     let t = Instant::now();
     let pdfium = match pdfium_render::prelude::Pdfium::bind_to_system_library() {
         Ok(b) => pdfium_render::prelude::Pdfium::new(b),

@@ -1,39 +1,49 @@
 //! El aislamiento en Linux, sin permisos especiales: `no_new_privs`, límite de memoria, sin volcados, Landlock (solo
 //! puede leer lo suyo, si el núcleo lo tiene) y seccomp (sin red, sin abrir programas, sin escribir archivos y sin
-//! tocar otros procesos, siempre).
+//! tocar otros procesos, siempre). En Android, solo seccomp y sin volcados: lo demás ya lo hace `isolatedProcess`, y
+//! el límite de memoria lo pone el sistema.
 
+#[cfg(target_os = "linux")]
 use landlock::{ABI, Access, AccessFs, AccessNet, Ruleset, RulesetAttr, RulesetCreatedAttr, Scope, path_beneath_rules};
 use seccompiler::{SeccompAction, SeccompCmpArgLen as Largo, SeccompCmpOp as Op, SeccompCondition as Si, SeccompFilter, SeccompRule, TargetArch};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(target_os = "linux")]
+use std::path::PathBuf;
 
 /// Lo que se lee siempre, aparte de PDFium y el OCR: las bibliotecas del sistema, las fuentes (PDFium las busca en
 /// `/usr/share/fonts` y `/usr/local/share/fonts` para dibujar las que el PDF no trae) y lo que mira para saber cuántos
 /// núcleos hay.
+#[cfg(target_os = "linux")]
 const DEL_SISTEMA: [&str; 7] = ["/usr", "/lib", "/lib64", "/etc/ld.so.cache", "/proc/self", "/proc/cpuinfo", "/sys/devices/system/cpu"];
 
 /// Versión de Landlock que entiende el núcleo (0: no lo tiene o está desactivado).
+#[cfg(target_os = "linux")]
 pub fn version_landlock() -> i64 {
     // landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)
     unsafe { libc::syscall(libc::SYS_landlock_create_ruleset, 0usize, 0usize, 1u32) }.max(0)
 }
 
 /// Encierra este proceso. Solo puede leer `leer` y lo que necesita del sistema. Si algo de lo que tiene que estar
-/// siempre (todo salvo Landlock) no se puede poner, no sigue.
-pub fn encerrar(leer: &[&Path], memoria: u64) -> bool {
+/// siempre (todo salvo Landlock) no se puede poner, no sigue. `memoria`: la virtual que puede reservar, si se limita.
+pub fn encerrar(leer: &[&Path], memoria: Option<u64>) -> bool {
     // Nada de ganar permisos al ejecutar algo (lo piden seccomp y Landlock)
     if unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) } != 0 {
         return false;
     }
     let limite = |recurso, n: u64| unsafe { libc::setrlimit(recurso, &libc::rlimit { rlim_cur: n, rlim_max: n }) == 0 };
-    if !limite(libc::RLIMIT_AS, memoria) || !limite(libc::RLIMIT_CORE, 0) {
+    if memoria.is_some_and(|m| !limite(libc::RLIMIT_AS, m)) || !limite(libc::RLIMIT_CORE, 0) {
         return false;
     }
     // Sin Landlock (núcleo anterior al 5.13 o desactivado) sigue: seccomp ya impide escribir, la red y los programas
+    #[cfg(target_os = "linux")]
     landlock(leer);
+    #[cfg(target_os = "android")]
+    let _ = leer;
     seccomp().is_some()
 }
 
+#[cfg(target_os = "linux")]
 fn landlock(leer: &[&Path]) {
     let abi = ABI::V6;
     let mut lectura: Vec<PathBuf> = leer.iter().map(|p| p.to_path_buf()).collect();
@@ -74,8 +84,6 @@ fn seccomp() -> Option<()> {
     for s in [
         libc::SYS_execve,
         libc::SYS_execveat,
-        libc::SYS_fork,
-        libc::SYS_vfork,
         libc::SYS_ptrace,
         libc::SYS_process_vm_readv,
         libc::SYS_process_vm_writev,
@@ -94,35 +102,51 @@ fn seccomp() -> Option<()> {
     no.insert(libc::SYS_kill, vec![si(0, Op::Ne, yo)?]);
     no.insert(libc::SYS_tgkill, vec![si(0, Op::Ne, yo)?]);
     // Escribir en una terminal como si se tecleara
-    no.insert(libc::SYS_ioctl, vec![si(1, Op::Eq, libc::TIOCSTI)?, si(1, Op::Eq, libc::TIOCLINUX)?]);
+    // (en glibc son u64 y en Android, i32)
+    #[allow(clippy::unnecessary_cast)]
+    let (tiocsti, tioclinux) = (libc::TIOCSTI as u64, libc::TIOCLINUX as u64);
+    no.insert(libc::SYS_ioctl, vec![si(1, Op::Eq, tiocsti)?, si(1, Op::Eq, tioclinux)?]);
     // Archivos: escribir, crear, borrar, cambiar
-    no.insert(libc::SYS_open, escribe(1)?);
     no.insert(libc::SYS_openat, escribe(2)?);
+    // Las llamadas antiguas, que en ARM ya no existen
+    #[cfg(target_arch = "x86_64")]
+    {
+        no.insert(libc::SYS_open, escribe(1)?);
+        for s in [
+            libc::SYS_fork,
+            libc::SYS_vfork,
+            libc::SYS_creat,
+            libc::SYS_mkdir,
+            libc::SYS_rmdir,
+            libc::SYS_unlink,
+            libc::SYS_rename,
+            libc::SYS_link,
+            libc::SYS_symlink,
+            libc::SYS_chmod,
+            libc::SYS_chown,
+            libc::SYS_lchown,
+            libc::SYS_mknod,
+            libc::SYS_utimes,
+            libc::SYS_utime,
+            libc::SYS_truncate,
+        ] {
+            no.insert(s, siempre());
+        }
+    }
+    // En ARM existe, pero la biblioteca libc de Android no le da nombre (es la 45 de asm-generic/unistd.h)
+    #[cfg(target_arch = "aarch64")]
+    no.insert(45, siempre());
     for s in [
-        libc::SYS_creat,
-        libc::SYS_mkdir,
         libc::SYS_mkdirat,
-        libc::SYS_rmdir,
-        libc::SYS_unlink,
         libc::SYS_unlinkat,
-        libc::SYS_rename,
         libc::SYS_renameat,
         libc::SYS_renameat2,
-        libc::SYS_link,
         libc::SYS_linkat,
-        libc::SYS_symlink,
         libc::SYS_symlinkat,
-        libc::SYS_truncate,
-        libc::SYS_chmod,
         libc::SYS_fchmodat,
-        libc::SYS_chown,
-        libc::SYS_lchown,
         libc::SYS_fchownat,
-        libc::SYS_mknod,
         libc::SYS_mknodat,
         libc::SYS_utimensat,
-        libc::SYS_utimes,
-        libc::SYS_utime,
         libc::SYS_setxattr,
         libc::SYS_lsetxattr,
         libc::SYS_removexattr,
@@ -170,12 +194,24 @@ fn seccomp() -> Option<()> {
     let filtro2 = SeccompFilter::new(nuevas, SeccompAction::Allow, SeccompAction::Errno(libc::ENOSYS as u32), arquitectura()?).ok()?;
     for f in [filtro, filtro2] {
         let bpf: seccompiler::BpfProgram = f.try_into().ok()?;
-        seccompiler::apply_filter(&bpf).ok()?;
+        // En Android, a todos los hilos del proceso (también los de Java, que ya estaban); en Linux aún no hay otros
+        if cfg!(target_os = "android") {
+            seccompiler::apply_filter_all_threads(&bpf).ok()?;
+        } else {
+            seccompiler::apply_filter(&bpf).ok()?;
+        }
     }
     Some(())
 }
 
-/// Solo se publica para x86-64: en otra, sin filtro no hay aislamiento, y el PDF no se abre.
+/// Solo las que se publican: x86-64 (Linux y Android) y ARM de 64 bits (Android). En otra, sin filtro no hay
+/// aislamiento, y el PDF no se abre.
 fn arquitectura() -> Option<TargetArch> {
-    cfg!(target_arch = "x86_64").then_some(TargetArch::x86_64)
+    if cfg!(target_arch = "x86_64") {
+        Some(TargetArch::x86_64)
+    } else if cfg!(target_arch = "aarch64") {
+        Some(TargetArch::aarch64)
+    } else {
+        None
+    }
 }
