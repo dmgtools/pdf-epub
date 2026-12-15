@@ -43,7 +43,6 @@ pub fn por_defecto() -> Ajustes {
         subcarpetas: true,
         // Activado en lo que se instala; desactivado en lo portable (paquete.rs)
         menu_contextual: crate::paquete::Instalacion::detectar().menu_contextual_por_defecto(),
-        segundo_plano: false,
         abrir_carpeta: false,
         idioma_app: 0,
         tema: 0,
@@ -88,7 +87,6 @@ fn desde_texto(texto: &str) -> Ajustes {
             "si_existe" => a.si_existe = n(3).unwrap_or(a.si_existe),
             "subcarpetas" => a.subcarpetas = b.unwrap_or(a.subcarpetas),
             "menu_contextual" => a.menu_contextual = b.unwrap_or(a.menu_contextual),
-            "segundo_plano" => a.segundo_plano = b.unwrap_or(a.segundo_plano),
             "abrir_carpeta" => a.abrir_carpeta = b.unwrap_or(a.abrir_carpeta),
             "idioma_app" => a.idioma_app = n(4).unwrap_or(a.idioma_app),
             "tema" => a.tema = n(3).unwrap_or(a.tema),
@@ -110,7 +108,7 @@ fn a_texto(a: &Ajustes) -> String {
         "# Configuración de «Conversor PDF a EPUB». Se guarda sola al cambiar algo en la app.\n\
          modo = {}\nocr = {}\nidioma_libros = {}\nimagenes = {}\ncalidad = {}\nportada = {}\n\
          quitar_cabeceras = {}\nnotas_emergentes = {}\nestilo = {}\nsi_existe = {}\nsubcarpetas = {}\n\
-         menu_contextual = {}\nsegundo_plano = {}\nabrir_carpeta = {}\nidioma_app = {}\ntema = {}\n\
+         menu_contextual = {}\nabrir_carpeta = {}\nidioma_app = {}\ntema = {}\n\
          tamano_texto = {}\nactualizaciones = {}\nlimites = {}\n",
         a.modo,
         a.ocr,
@@ -124,7 +122,6 @@ fn a_texto(a: &Ajustes) -> String {
         a.si_existe,
         a.subcarpetas,
         a.menu_contextual,
-        a.segundo_plano,
         a.abrir_carpeta,
         a.idioma_app,
         a.tema,

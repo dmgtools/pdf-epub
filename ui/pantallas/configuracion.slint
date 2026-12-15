@@ -221,19 +221,6 @@ export component PantallaConfiguracion {
                             toggled => { root.ajustes.menu_contextual = self.checked; root.cambiados(); }
                         }
                     }
-                    FilaAjuste {
-                        icono: Iconos.segundo_plano;
-                        titulo: @tr("Al usar «pdf->epub» desde fuera de la app");
-                        descripcion: root.en_android ? @tr("Con «Abrir con» o «Compartir»")
-                            : @tr("Con el menú contextual o «Abrir con»");
-                        apilar: true;
-                        ComboBox {
-                            accessible_label: @tr("Al usar «pdf->epub» desde fuera de la app");
-                            model: [@tr("Mostrar la ventana"), @tr("En segundo plano")];
-                            current_index: root.ajustes.segundo_plano ? 1 : 0;
-                            selected => { root.ajustes.segundo_plano = self.current_index == 1; root.cambiados(); }
-                        }
-                    }
                 }
 
                 // --- Aplicación ---

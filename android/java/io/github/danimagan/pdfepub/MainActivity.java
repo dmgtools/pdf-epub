@@ -492,11 +492,7 @@ public class MainActivity extends NativeActivity {
         runOnUiThread(this::finishAndRemoveTask);
     }
 
-    /** «En segundo plano»: la app se va al fondo y solo se ven las notificaciones. */
-    public void aSegundoPlano() {
-        runOnUiThread(() -> moveTaskToBack(true));
-    }
-
+    /** El servicio con la notificación de progreso: que Android no corte la conversión si se cambia de app. */
     public void empezarServicio(String canal, String cancelar, String titulo) {
         ServicioConversion.empezar(this, canal, cancelar, titulo);
     }

@@ -1,0 +1,222 @@
+// Lista previa: qué se va a convertir y qué le pasa a cada PDF, antes de empezar.
+
+import { Button, CheckBox, LineEdit, ListView } from "std-widgets.slint";
+import { Archivo, EstadoArchivo, Estilo, Iconos, Textos, Desplazar } from "../tema.slint";
+import { FilaArchivo } from "../componentes.slint";
+import { BarraSuperior, BotonIcono, Capa } from "@estilo/estilo.slint";
+
+/// El cuadro de la contraseña: encima de la lista, con el fondo oscurecido.
+component CuadroClave inherits Rectangle {
+    in property <string> nombre;
+    in property <bool> para_mas_posible;   // hay más PDF protegidos en la lista
+    callback dar(string, bool);
+    callback cerrar();
+
+    background: #00000080;
+    TouchArea { }   // lo de debajo no se puede pulsar mientras está abierto
+    FocusScope {
+        key_pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.Back) { root.cerrar(); return accept; }
+            return reject;
+        }
+        Rectangle {
+            width: min(parent.width - 32px, 440px * Estilo.escala_texto);
+            height: caja.preferred_height;
+            border_radius: Estilo.radio_capa;
+            background: Estilo.fondo;
+            border_width: 1px;
+            border_color: Estilo.borde_capa;
+            caja := VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                accessible_role: groupbox;
+                accessible_label: @tr("Contraseña");
+                Text {
+                    text: @tr("Contraseña de «{0}»", root.nombre);
+                    font_size: Estilo.letra_subtitulo;
+                    font_weight: Estilo.peso_fuerte;
+                    color: Estilo.texto;
+                    wrap: word_wrap;
+                }
+                Text {
+                    text: @tr("Se usa solo para leer este PDF: el EPUB sale sin contraseña y no se guarda en ningún sitio.");
+                    font_size: Estilo.letra_secundaria;
+                    color: Estilo.texto_secundario;
+                    wrap: word_wrap;
+                }
+                clave := LineEdit {
+                    input_type: password;
+                    placeholder_text: @tr("Contraseña");
+                    accessible_label: @tr("Contraseña");
+                    accepted => { if (self.text != "") { root.dar(self.text, para_mas.checked); } }
+                    init => { self.focus(); }
+                }
+                para_mas := CheckBox {
+                    visible: root.para_mas_posible;
+                    height: root.para_mas_posible ? self.preferred_height : 0px;
+                    text: @tr("Probar también en los demás PDF protegidos");
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: @tr("Cancelar");
+                        clicked => { root.cerrar(); }
+                    }
+                    Button {
+                        text: @tr("Aceptar");
+                        primary: true;
+                        enabled: clave.text != "";
+                        clicked => { root.dar(clave.text, para_mas.checked); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PantallaLista {
+    in property <[Archivo]> archivos;
+    in property <int> convertibles;   // los que se convertirán
+    in property <int> revisando;      // los que aún se están revisando
+    in property <int> protegidos;
+    in property <bool> arrastrando;
+    in property <bool> en_android;
+    in property <int> paso_pagina;
+    changed paso_pagina => {
+        lista.content_y = Desplazar.pagina(lista.content_y, lista.visible_height, lista.content_height, root.paso_pagina > 0);
+    }
+    callback atras();
+    callback configuracion();
+    callback salir();
+    callback quitar(int);
+    callback dar_clave(int, string, bool);
+    callback forzar(int);
+    callback elegir_pdf();
+    callback elegir_carpeta();
+    callback convertir();
+
+    // La fila cuya contraseña se está pidiendo (-1: ninguna)
+    in_out property <int> pidiendo: -1;
+
+    property <string> texto_convertir: root.revisando > 0 ? @tr("Revisando…")
+        : root.convertibles > 0 ? @tr("Convertir {0}", root.convertibles) : @tr("Convertir");
+
+    VerticalLayout {
+        BarraSuperior {
+            titulo: @tr("{n} PDF para convertir" | "{n} PDF para convertir" % root.archivos.length);
+            con_atras: true;
+            atras => { root.atras(); }
+            con_configuracion: true;
+            configuracion => { root.configuracion(); }
+            con_salir: root.en_android;
+            salir => { root.salir(); }
+        }
+        HorizontalLayout {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            vertical_stretch: 1;
+            Capa {
+                lista := ListView {
+                    for archivo[i] in root.archivos : FilaArchivo {
+                        archivo: archivo;
+                        en_lista: true;
+                        ultima: i == root.archivos.length - 1;
+                        accion: archivo.estado == EstadoArchivo.protegido ? @tr("Contraseña…")
+                            : archivo.estado == EstadoArchivo.limite ? @tr("Convertir igualmente") : "";
+                        accionar => {
+                            if (archivo.estado == EstadoArchivo.protegido) { root.pidiendo = i; } else { root.forzar(i); }
+                        }
+                        BotonIcono {
+                            cross_axis_self_alignment: center;
+                            icono: Iconos.cerrar;
+                            etiqueta: @tr("Quitar «{0}»", archivo.nombre);
+                            ayuda: @tr("Quitar de la lista");
+                            clicked => { root.quitar(i); }
+                        }
+                    }
+                }
+                if root.arrastrando : Rectangle {
+                    background: Estilo.fondo.with_alpha(85%);
+                    border_radius: Estilo.radio_capa;
+                    border_width: 2px;
+                    border_color: Estilo.acento;
+                    Text {
+                        text: @tr("Suelta para añadirlos");
+                        font_size: Estilo.letra_grande;
+                        font_weight: 600;
+                        color: Estilo.texto;
+                    }
+                }
+            }
+        }
+
+        // Móvil: uno encima de otro y a todo lo ancho
+        if Estilo.compacto : VerticalLayout {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_top: 12px;
+            padding_bottom: 16px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 8px;
+                Button {
+                    horizontal_stretch: 1;
+                    icon: Iconos.pdf;
+                    colorize_icon: true;
+                    text: @tr("Añadir PDF…");
+                    clicked => { root.elegir_pdf(); }
+                }
+                Button {
+                    horizontal_stretch: 1;
+                    icon: Iconos.carpeta_abierta;
+                    colorize_icon: true;
+                    text: @tr("Añadir carpeta…");
+                    clicked => { root.elegir_carpeta(); }
+                }
+            }
+            Button {
+                text: root.texto_convertir;
+                primary: true;
+                enabled: root.convertibles > 0 && root.revisando == 0;
+                clicked => { root.convertir(); }
+            }
+        }
+        if !Estilo.compacto : HorizontalLayout {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_top: 12px;
+            padding_bottom: 16px;
+            spacing: 8px;
+            Button {
+                icon: Iconos.pdf;
+                colorize_icon: true;
+                text: @tr("Añadir PDF…");
+                clicked => { root.elegir_pdf(); }
+            }
+            Button {
+                icon: Iconos.carpeta_abierta;
+                colorize_icon: true;
+                text: @tr("Añadir carpeta…");
+                clicked => { root.elegir_carpeta(); }
+            }
+            Rectangle { horizontal_stretch: 1; }
+            Button {
+                text: root.texto_convertir;
+                primary: true;
+                enabled: root.convertibles > 0 && root.revisando == 0;
+                clicked => { root.convertir(); }
+            }
+        }
+    }
+
+    if root.pidiendo >= 0 && root.pidiendo < root.archivos.length : CuadroClave {
+        nombre: root.archivos[root.pidiendo].nombre;
+        para_mas_posible: root.protegidos > 1;
+        dar(c, mas) => {
+            root.dar_clave(root.pidiendo, c, mas);
+            root.pidiendo = -1;
+        }
+        cerrar => { root.pidiendo = -1; }
+    }
+}

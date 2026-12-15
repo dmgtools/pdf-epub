@@ -10,10 +10,11 @@ import { PantallaConvirtiendo } from "pantallas/convirtiendo.slint";
 import { PantallaResumen } from "pantallas/resumen.slint";
 import { PantallaConfiguracion } from "pantallas/configuracion.slint";
 import { PantallaAcerca } from "pantallas/acerca.slint";
+import { PantallaLista } from "pantallas/lista.slint";
+import { PantallaConvertidos } from "pantallas/convertidos.slint";
 
 export { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Actualizacion }
 export { Fase, Motivo, Textos, FaseActualizacion, FalloActualizacion } from "tema.slint";
-export { Bandeja } from "bandeja.slint";
 
 export component Ventana inherits Window {
     title: @tr("Conversor PDF a EPUB");
@@ -52,6 +53,18 @@ export component Ventana inherits Window {
     // Android: falta «Acceso a todos los archivos» (lo pone Rust; «Ahora no» lo esconde hasta la próxima vez)
     in_out property <bool> falta_permiso;
 
+    // Lista previa
+    in property <[Archivo]> lista;
+    in property <int> convertibles;
+    in property <int> revisando;
+    in property <int> protegidos;
+    // La fila cuya contraseña se pide (-1: ninguna)
+    in_out property <int> pidiendo_clave: -1;
+    // Los PDF que han llegado mientras se convertía: esperan a que termine
+    in property <int> esperando;
+    // Ya convertidos (desde que se abrió la app)
+    in property <[Archivo]> convertidos;
+
     // Convirtiendo
     in property <[Archivo]> cola;
     in property <int> hechos;
@@ -67,6 +80,10 @@ export component Ventana inherits Window {
     in property <bool> cancelado;
     in property <EstadoArchivo> filtro;
     in property <bool> filtrando;
+    // El aviso verde: cuántos EPUB se han guardado y dónde (la carpeta, si es una sola)
+    in property <int> guardados;
+    in property <string> carpeta_guardados;
+    in property <int> carpetas_guardados;
     out property <string> titulo_resumen: root.cancelado ? @tr("Cancelado") : @tr("Terminado");
 
     callback elegir_pdf();
@@ -88,6 +105,15 @@ export component Ventana inherits Window {
     callback abrir_enlace(string);
     callback dar_permiso();
     callback salir();   // Android: cerrar la app (el botón de apagado de la barra)
+    // Lista previa
+    callback quitar(int);
+    callback dar_clave(int, string, bool);
+    callback forzar(int);
+    callback convertir();
+    callback descartar_lista();
+    callback seguir_esperando();
+    callback abrir_convertido(int);
+    callback carpeta_convertido(int);
 
     // Tema: «El del sistema» deja que Slint siga al sistema; Claro y Oscuro lo fuerzan.
     function aplicar_tema() {
@@ -110,6 +136,8 @@ export component Ventana inherits Window {
     // Al cambiar de pantalla desaparece el control que tenía el foco: se devuelve a los atajos para que Esc y «Atrás»
     // sigan funcionando (si no, en Android «Atrás» cerraría la app desde Configuración)
     changed pantalla => { atajos.focus(); }
+    // Al cerrar el cuadro de la contraseña, el foco vuelve a los atajos (si no, no lo tendría nadie)
+    changed pidiendo_clave => { if (root.pidiendo_clave < 0) { atajos.focus(); } }
     property <bool> atras_atendido;   // el último «Atrás» (o Esc) lo ha atendido la app
     // RePág (negativo) y AvPág (positivo): cambia en cada pulsación (el valor absoluto crece) y la pantalla visible
     // desplaza su lista una página
@@ -124,19 +152,25 @@ export component Ventana inherits Window {
     // recibe archivos del explorador). Se puede soltar en cualquier pantalla menos en Configuración y Acerca de:
     // en Convirtiendo, van a la cola.
     out property <bool> admite_soltar: root.pantalla == Pantalla.inicio || root.pantalla == Pantalla.convirtiendo
-        || root.pantalla == Pantalla.resumen;
+        || root.pantalla == Pantalla.resumen || root.pantalla == Pantalla.lista;
     in property <bool> arrastrando_archivos;   // hay archivos del sistema encima de la ventana (lo pone Rust)
 
     Rectangle {
 
         // Atajos de teclado (llegan aquí las teclas que no usa el control que tiene el foco):
-        // Ctrl+O, Elegir PDF; Ctrl+Mayús+O, Elegir carpeta; Ctrl+«,», Configuración; Esc (y «Atrás» en Android), volver.
+        // Ctrl+O, Elegir PDF; Ctrl+Mayús+O, Elegir carpeta; Ctrl+«,», Configuración; Ctrl+Intro, Convertir (en la lista);
+        // Esc (y «Atrás» en Android), volver.
         atajos := FocusScope {
         key_pressed(e) => {
             if (e.modifiers.control && (e.text == "o" || e.text == "O")) {
-                if (root.pantalla == Pantalla.inicio || root.pantalla == Pantalla.resumen) {
+                if (root.pantalla == Pantalla.inicio || root.pantalla == Pantalla.resumen || root.pantalla == Pantalla.lista) {
                     if (e.modifiers.shift) { root.elegir_carpeta(); } else { root.elegir_pdf(); }
                 }
+                return accept;
+            }
+            // Ctrl+Intro en la lista previa: «Convertir»
+            if (e.modifiers.control && e.text == Key.Return && root.pantalla == Pantalla.lista) {
+                if (root.convertibles > 0 && root.revisando == 0) { root.convertir(); }
                 return accept;
             }
             if (e.modifiers.control && e.text == ",") {
@@ -155,6 +189,8 @@ export component Ventana inherits Window {
                 if (root.pantalla == Pantalla.configuracion) { root.pantalla = root.anterior; root.atras_atendido = true; return accept; }
                 if (root.pantalla == Pantalla.acerca) { root.pantalla = Pantalla.configuracion; root.atras_atendido = true; return accept; }
                 if (root.pantalla == Pantalla.resumen && e.text == Key.Back) { root.pantalla = Pantalla.inicio; root.atras_atendido = true; return accept; }
+                if (root.pantalla == Pantalla.lista) { root.descartar_lista(); root.atras_atendido = true; return accept; }
+                if (root.pantalla == Pantalla.convertidos) { root.pantalla = Pantalla.inicio; root.atras_atendido = true; return accept; }
             }
             return reject;
         }
@@ -181,6 +217,8 @@ export component Ventana inherits Window {
             arrastrando: root.arrastrando_archivos || root.demo_arrastrando;
             en_android: root.en_android;
             mensaje: root.mensaje_inicio;
+            convertidos: root.convertidos.length;
+            ver_convertidos => { root.pantalla = Pantalla.convertidos; }
             falta_permiso: root.falta_permiso;
             dar_permiso => { root.dar_permiso(); }
             descartar_permiso => { root.falta_permiso = false; }
@@ -200,6 +238,7 @@ export component Ventana inherits Window {
             progreso: root.progreso;
             actual: root.actual;
             cancelando: root.cancelando;
+            esperando: root.esperando;
             en_android: root.en_android;
             paso_pagina: root.paso_pagina;
             cancelar => { root.cancelar(); }
@@ -212,6 +251,11 @@ export component Ventana inherits Window {
             cancelado: root.cancelado;
             filtro: root.filtro;
             filtrando: root.filtrando;
+            guardados: root.guardados;
+            carpeta_guardados: root.carpeta_guardados;
+            carpetas_guardados: root.carpetas_guardados;
+            esperando: root.esperando;
+            seguir_esperando => { root.seguir_esperando(); }
             en_android: root.en_android;
             paso_pagina: root.paso_pagina;
             filtrar(e) => { root.filtrar(e); }
@@ -221,6 +265,34 @@ export component Ventana inherits Window {
             inicio => { root.pantalla = Pantalla.inicio; }
             configuracion => { root.ir_a_configuracion(); }
             salir => { root.salir(); }
+        }
+        if root.pantalla == Pantalla.lista : PantallaLista {
+            archivos: root.lista;
+            convertibles: root.convertibles;
+            revisando: root.revisando;
+            protegidos: root.protegidos;
+            pidiendo <=> root.pidiendo_clave;
+            arrastrando: root.arrastrando_archivos || root.demo_arrastrando;
+            en_android: root.en_android;
+            paso_pagina: root.paso_pagina;
+            atras => { root.descartar_lista(); }
+            configuracion => { root.ir_a_configuracion(); }
+            salir => { root.salir(); }
+            quitar(i) => { root.quitar(i); }
+            dar_clave(i, c, mas) => { root.dar_clave(i, c, mas); }
+            forzar(i) => { root.forzar(i); }
+            elegir_pdf => { root.elegir_pdf(); }
+            elegir_carpeta => { root.elegir_carpeta(); }
+            convertir => { root.convertir(); }
+        }
+        if root.pantalla == Pantalla.convertidos : PantallaConvertidos {
+            archivos: root.convertidos;
+            en_android: root.en_android;
+            paso_pagina: root.paso_pagina;
+            atras => { root.pantalla = Pantalla.inicio; }
+            salir => { root.salir(); }
+            abrir(i) => { root.abrir_convertido(i); }
+            carpeta(i) => { root.carpeta_convertido(i); }
         }
         if root.pantalla == Pantalla.configuracion : PantallaConfiguracion {
             ajustes <=> root.ajustes;

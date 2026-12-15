@@ -93,7 +93,7 @@ fn ejecutable() -> Option<PathBuf> {
 fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<()> {
     use registro::*;
     let exe = exe.to_string_lossy();
-    let orden = |opciones: &str, argumento: &str| format!("\"{exe}\" --menu{opciones} \"{argumento}\"");
+    let orden = |opciones: &str, argumento: &str| format!("\"{exe}\"{opciones} \"{argumento}\"");
     let icono = format!("\"{exe}\",0");
 
     // «Abrir con» en los PDF: como aplicación (con su nombre) y como tipo de archivo que sabe abrir
@@ -278,7 +278,7 @@ fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<
     // Nemo (Cinnamon): una acción para los PDF y otras para las carpetas y el fondo de la carpeta
     let accion = |nombre: &str, opcion: &str, seleccion: &str, filtro: &str, argumento: &str| {
         format!(
-            "[Nemo Action]\nName={nombre}\nComment={}\nExec={} --menu{opcion} {argumento}\nIcon-Name=pdf-epub\n\
+            "[Nemo Action]\nName={nombre}\nComment={}\nExec={}{opcion} {argumento}\nIcon-Name=pdf-epub\n\
              Selection={seleccion}\n{filtro}\nQuote=double\n",
             DESCRIPCION.en(idioma),
             orden_desktop(&exe)
@@ -299,14 +299,14 @@ fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<
     let pdf = format!(
         "[Desktop Entry]\nType=Service\nX-KDE-ServiceTypes=KonqPopupMenu/Plugin\nMimeType=application/pdf;\n\
          Actions=convertir;\nIcon=pdf-epub\n\n[Desktop Action convertir]\nName={NOMBRE}\nIcon=pdf-epub\n\
-         Exec={} --menu %F\n",
+         Exec={} %F\n",
         orden_desktop(&exe)
     );
     let carpetas = format!(
         "[Desktop Entry]\nType=Service\nX-KDE-ServiceTypes=KonqPopupMenu/Plugin\nMimeType=inode/directory;\n\
          Actions=solo;con;\nX-KDE-Submenu={NOMBRE}\nIcon=pdf-epub\n\n[Desktop Action solo]\nName={solo}\n\
-         Icon=pdf-epub\nExec={e} --menu --sin-subcarpetas %F\n\n[Desktop Action con]\nName={con}\nIcon=pdf-epub\n\
-         Exec={e} --menu --subcarpetas %F\n",
+         Icon=pdf-epub\nExec={e} --sin-subcarpetas %F\n\n[Desktop Action con]\nName={con}\nIcon=pdf-epub\n\
+         Exec={e} --subcarpetas %F\n",
         e = orden_desktop(&exe)
     );
     for d in &dolphin {
@@ -377,7 +377,7 @@ fn carpeta_de_datos() -> Option<PathBuf> {
 fn lanzador(exe: &str) -> String {
     format!(
         "[Desktop Entry]\nType=Application\nName={NOMBRE}\nGenericName=Conversor PDF a EPUB\n\
-         Comment={}\nComment[ca]={}\nComment[en]={}\nExec={} --menu %F\nIcon=pdf-epub\nTerminal=false\n\
+         Comment={}\nComment[ca]={}\nComment[en]={}\nExec={} %F\nIcon=pdf-epub\nTerminal=false\n\
          MimeType=application/pdf;\nCategories=Office;Utility;\nKeywords=PDF;EPUB;ebook;libro;llibre;book;\n\
          StartupWMClass=pdf-epub\n",
         DESCRIPCION.es,
@@ -414,8 +414,8 @@ fn script_nautilus(exe: &str, opcion: &str) -> String {
     let exe = exe.replace('\'', r"'\''");
     format!(
         "#!/bin/sh\n# {NOMBRE} (Conversor PDF a EPUB). Lo escribe la app; se borra al quitar el menú contextual.\n\
-         set -f\nIFS='\n'\nif [ -z \"$NAUTILUS_SCRIPT_SELECTED_FILE_PATHS\" ]; then\n  exec '{exe}' --menu {opcion} \"$PWD\"\n\
-         fi\nexec '{exe}' --menu {opcion} $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS\n"
+         set -f\nIFS='\n'\nif [ -z \"$NAUTILUS_SCRIPT_SELECTED_FILE_PATHS\" ]; then\n  exec '{exe}' {opcion} \"$PWD\"\n\
+         fi\nexec '{exe}' {opcion} $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS\n"
     )
 }
 
@@ -459,7 +459,7 @@ mod tests {
     #[test]
     fn script_con_comillas() {
         let s = script_nautilus("/home/ana/l'app/pdf-epub-app", "--subcarpetas");
-        assert!(s.contains("exec '/home/ana/l'\\''app/pdf-epub-app' --menu --subcarpetas $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS"));
+        assert!(s.contains("exec '/home/ana/l'\\''app/pdf-epub-app' --subcarpetas $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS"));
         assert!(s.starts_with("#!/bin/sh\n"));
     }
 
@@ -476,7 +476,7 @@ mod tests {
         assert!(nautilus.join("Convertir · Amb subcarpetes").exists());
         let dolphin = std::fs::read_to_string(tmp.join("kio/servicemenus/pdf-epub-carpetas.desktop")).unwrap();
         assert!(dolphin.contains("Name=Només aquesta carpeta"));
-        assert!(dolphin.contains("Exec=\"/opt/pdf epub/pdf-epub-app\" --menu --sin-subcarpetas %F"));
+        assert!(dolphin.contains("Exec=\"/opt/pdf epub/pdf-epub-app\" --sin-subcarpetas %F"));
         assert!(tmp.join("nemo/actions/pdf-epub-pdf.nemo_action").exists());
         if !std::path::Path::new("/usr/share/applications/pdf-epub.desktop").exists() {
             let lanzador = std::fs::read_to_string(tmp.join("applications/pdf-epub.desktop")).unwrap();

@@ -1,7 +1,7 @@
 //! Lo que se dicen los dos procesos. Cada mensaje lleva detrás, aparte, los bytes de una imagen.
 
 use nucleo::libro::{Capitulo, Pixeles};
-use nucleo::{Encargo, Error, Leido};
+use nucleo::{Diagnostico, Encargo, Error, Leido};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::fs::File;
 use std::io::{self, Read, Write};
@@ -12,6 +12,8 @@ use std::path::PathBuf;
 pub enum Orden {
     /// Leer el PDF que ha heredado (`archivo` es su número en el proceso) con PDFium de `pdfium`.
     Leer { pdfium: PathBuf, encargo: Encargo, archivo: u64 },
+    /// Analizarlo sin convertirlo (la pantalla previa).
+    Analizar { pdfium: PathBuf, encargo: Encargo, archivo: u64 },
 }
 
 /// Del proceso aislado al programa. El libro llega por partes: cada imagen sin codificar en cuanto se tiene, mientras
@@ -26,6 +28,8 @@ pub enum Respuesta {
     /// En una caja: es mucho más grande que los demás.
     Leido(Box<Leido>),
     Error(Error),
+    /// Lo que se le ha pedido con `Orden::Analizar`.
+    Analisis(Diagnostico),
 }
 
 /// Lo más que pueden ocupar los bytes de una imagen: un proceso aislado con malas intenciones no llena la memoria.

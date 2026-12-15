@@ -39,6 +39,12 @@ Opciones:
   --max-mb <n>         tamaño máximo del PDF en MB (0 = sin límite)
   --max-paginas <n>    páginas como mucho (0 = sin límite)
   --max-minutos <n>    minutos como mucho para cada PDF (0 = sin límite)
+  --analizar           no convierte: dice de cada PDF cuántas páginas tiene (con texto y
+                       escaneadas), cómo saldría (texto, con OCR o páginas como imagen), su
+                       idioma, si está firmado o lleva JavaScript o adjuntos, y si pasa un
+                       límite o ya tiene su EPUB
+  --clave              lee de la entrada estándar la contraseña de los PDF que la pidan (el
+                       EPUB sale sin contraseña; no se guarda en ningún sitio)
   --pdfium <carpeta>   carpeta donde está la biblioteca PDFium
   -h, --help           esta ayuda
   -V, --version        versión
@@ -50,6 +56,7 @@ fn main() -> ExitCode {
     let mut op = Opciones::default();
     let mut rutas: Vec<PathBuf> = Vec::new();
     let mut carpeta_pdfium: Option<PathBuf> = None;
+    let (mut analizar, mut pedir_clave) = (false, false);
     let mut args = std::env::args_os().skip(1);
     while let Some(a) = args.next() {
         let s = a.to_string_lossy().to_string();
@@ -69,6 +76,8 @@ fn main() -> ExitCode {
                 println!("pdf-epub {}", nucleo::VERSION);
                 return ExitCode::SUCCESS;
             }
+            "--analizar" => analizar = true,
+            "--clave" => pedir_clave = true,
             "--sustituir" => op.si_existe = SiExiste::Sustituir,
             "--numerar" => op.si_existe = SiExiste::Numerar,
             "--sin-subcarpetas" => op.subcarpetas = false,
@@ -138,6 +147,16 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
 
+    if pedir_clave {
+        // Sin repetirla en ningún mensaje: solo se le da a cada proceso aislado
+        let mut clave = String::new();
+        if std::io::stdin().read_line(&mut clave).is_err() {
+            eprintln!("no se ha podido leer la contraseña");
+            return ExitCode::from(2);
+        }
+        op.clave = Some(clave.trim_end_matches(['\r', '\n']).to_string()).filter(|c| !c.is_empty());
+    }
+
     // Cada PDF se lee en un proceso aislado nuevo (este mismo ejecutable): aquí solo se escribe el EPUB
     let taller = match aislado::Taller::nuevo(carpeta_pdfium.as_deref(), op.carpeta_ocr.as_deref()) {
         Ok(t) => t,
@@ -148,6 +167,9 @@ fn main() -> ExitCode {
     };
     // El instalador no cambia los archivos mientras convierte
     aislado::avisar(aislado::EN_USO);
+    if analizar {
+        return analizar_todos(&taller, &rutas, &op);
+    }
     let cancelado = AtomicBool::new(false);
     let mut progreso = |e: Evento| match e {
         Evento::Empieza { archivo, indice, total } => {
@@ -204,3 +226,65 @@ fn main() -> ExitCode {
     println!("\nConvertidos: {hechos} · ya existían u omitidos: {} · con error: {fallos}", resultados.len() - hechos - fallos);
     if fallos > 0 { ExitCode::FAILURE } else { ExitCode::SUCCESS }
 }
+
+/// `--analizar`: lo que diría la pantalla previa de la app, sin convertir nada.
+fn analizar_todos(taller: &aislado::Taller, rutas: &[PathBuf], op: &Opciones) -> ExitCode {
+    let pdfs = nucleo::expandir(rutas, op.subcarpetas);
+    if pdfs.is_empty() {
+        eprintln!("no hay ningún PDF");
+        return ExitCode::FAILURE;
+    }
+    let mut fallos = 0;
+    for (i, ruta) in pdfs.iter().enumerate() {
+        println!("[{}/{}] {}", i + 1, pdfs.len(), ruta.display());
+        let bytes = std::fs::metadata(ruta).map(|m| m.len()).unwrap_or(0);
+        let mb = bytes as f64 / 1_048_576.0;
+        let d = match taller.analizar(ruta, &nucleo::Encargo::nuevo(ruta, op), &|| false) {
+            Ok(d) => d,
+            Err(e) => {
+                println!("  ❌ {e}");
+                fallos += 1;
+                continue;
+            }
+        };
+        let fijo = d.saldra_fijo(op.modo);
+        let como = if fijo {
+            "páginas como imagen".to_string()
+        } else if d.escaneadas > 0 && op.ocr {
+            format!("texto, con OCR en {} págs.", d.escaneadas)
+        } else {
+            "texto".to_string()
+        };
+        let idioma = op.idioma.or(d.idioma).map_or("?", |i| i.codigo());
+        println!(
+            "  {} {} págs. ({} con texto, {} escaneadas) · saldrá como {como} · idioma {idioma} · {mb:.1} MB",
+            if fijo { "🖼️" } else if d.escaneadas * 2 > d.paginas { "🔍" } else if d.escaneadas > 0 { "🧩" } else { "📖" },
+            d.paginas,
+            d.con_texto,
+            d.escaneadas
+        );
+        if d.firmado {
+            println!("  ✍️ firmado digitalmente: el EPUB no lleva la firma");
+        }
+        if d.javascript || d.adjuntos {
+            println!("  🛡️ lleva JavaScript o adjuntos: ni se ejecutan ni pasan al EPUB");
+        }
+        if op.limites.paginas.is_some_and(|m| d.paginas > m) || op.limites.bytes.is_some_and(|m| bytes > m) {
+            println!("  ⚠️ pasa un límite (--limites, --max-mb o --max-paginas): no se convertiría");
+        }
+        let epub = nucleo::ruta_epub(ruta);
+        if epub.exists() {
+            let que = match op.si_existe {
+                SiExiste::Dejar => "se deja como está",
+                SiExiste::Sustituir => "se sustituiría",
+                SiExiste::Numerar => "se crearía otro, numerado",
+            };
+            println!("  📄 ya tiene su EPUB: {que}");
+        }
+        if d.con_clave {
+            println!("  🔑 con contraseña: el EPUB sale sin ella");
+        }
+    }
+    if fallos > 0 { ExitCode::FAILURE } else { ExitCode::SUCCESS }
+}
+

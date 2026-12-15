@@ -1,4 +1,5 @@
-//! El proceso aislado: recibe una orden, lee el PDF que ha heredado y devuelve el libro por partes.
+//! El proceso aislado: recibe una orden, lee el PDF que ha heredado y devuelve el libro por partes (o, si se le pide,
+//! solo lo analiza).
 
 use crate::mensajes::{Canal, Orden, Respuesta};
 use crate::sistema;
@@ -15,11 +16,28 @@ pub fn atender() {
 }
 
 pub fn atender_por(mut canal: Canal) {
-    let Ok((Orden::Leer { pdfium, encargo, archivo }, _)) = canal.recibir::<Orden>() else { std::process::exit(103) };
+    let Ok((orden, _)) = canal.recibir::<Orden>() else { std::process::exit(103) };
+    let analizar = matches!(orden, Orden::Analizar { .. });
+    let (Orden::Leer { pdfium, encargo, archivo } | Orden::Analizar { pdfium, encargo, archivo }) = orden;
     // Antes de abrir el PDF, encerrado del todo: si no se puede, no se abre
     let legibles: Vec<&Path> = std::iter::once(pdfium.as_path()).chain(encargo.carpeta_ocr.as_deref()).collect();
     let canal: Compartido = Arc::new(Mutex::new(canal));
-    let leido = if sistema::encerrar(&legibles) { leer(&canal, &pdfium, &encargo, archivo) } else { Err(Error::SinAislar) };
+    if !sistema::encerrar(&legibles) {
+        let _ = enviar(&canal, &Respuesta::Error(Error::SinAislar), &[]);
+        return;
+    }
+    if analizar {
+        let r = abrir(&pdfium, &encargo, archivo).and_then(|(pdfium, fuente)| nucleo::diagnosticar(&pdfium, &fuente, &encargo));
+        let enviado = match r {
+            Ok(d) => enviar(&canal, &Respuesta::Analisis(d), &[]),
+            Err(e) => enviar(&canal, &Respuesta::Error(e), &[]),
+        };
+        if enviado.is_err() {
+            std::process::exit(104);
+        }
+        return;
+    }
+    let leido = leer(&canal, &pdfium, &encargo, archivo);
     if std::env::var_os("PDF_EPUB_DEPURAR").is_some()
         && let Ok(estado) = std::fs::read_to_string("/proc/self/status")
     {
@@ -47,15 +65,7 @@ fn leer(canal: &Compartido, pdfium: &Path, encargo: &Encargo, archivo: u64) -> R
     nucleo::pdf::sacar_imagenes(Box::new(move |p, datos| {
         let _ = enviar(&salida, &Respuesta::Pixeles(p), &datos);
     }));
-    let fuente = nucleo::pdf::Fuente::de_archivo(sistema::heredado(archivo).ok_or_else(|| Error::Lectura(String::new()))?);
-    // En Android, PDFium va dentro del APK: se carga por su nombre
-    #[cfg(target_os = "android")]
-    let pdfium = {
-        let _ = pdfium;
-        nucleo::pdf::cargar_pdfium(None)?
-    };
-    #[cfg(not(target_os = "android"))]
-    let pdfium = nucleo::pdf::enlazar_pdfium(pdfium)?;
+    let (pdfium, fuente) = abrir(pdfium, encargo, archivo)?;
     let mut progreso = |e: Evento| {
         let (ocr, pagina, de) = match e {
             Evento::Pagina { pagina, de } => (false, pagina, de),
@@ -68,6 +78,20 @@ fn leer(canal: &Compartido, pdfium: &Path, encargo: &Encargo, archivo: u64) -> R
     };
     // Cancelar o pasarse de tiempo lo decide el programa, que cierra este proceso
     nucleo::leer_libro(&pdfium, &fuente, encargo, &mut progreso, &|| false)
+}
+
+/// PDFium y el PDF que ha heredado, con su contraseña si la tiene.
+fn abrir(pdfium: &Path, encargo: &Encargo, archivo: u64) -> Result<(nucleo::Pdfium, nucleo::pdf::Fuente), Error> {
+    let fuente = nucleo::pdf::Fuente::de_archivo(sistema::heredado(archivo).ok_or_else(|| Error::Lectura(String::new()))?);
+    // En Android, PDFium va dentro del APK: se carga por su nombre
+    #[cfg(target_os = "android")]
+    let pdfium = {
+        let _ = pdfium;
+        nucleo::pdf::cargar_pdfium(None)?
+    };
+    #[cfg(not(target_os = "android"))]
+    let pdfium = nucleo::pdf::enlazar_pdfium(pdfium)?;
+    Ok((pdfium, fuente.con_clave(encargo.clave.clone())))
 }
 
 /// Los capítulos, uno a uno, y después lo demás (las imágenes ya han salido: aquí van sin datos).

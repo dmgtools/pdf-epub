@@ -1,0 +1,59 @@
+// «Ya convertidos»: lo convertido desde que se abrió la app, para abrirlo o ir a su carpeta. Solo en memoria.
+
+import { ListView } from "std-widgets.slint";
+import { Archivo, Estilo, Desplazar } from "../tema.slint";
+import { FilaArchivo } from "../componentes.slint";
+import { BarraSuperior, Capa } from "@estilo/estilo.slint";
+
+export component PantallaConvertidos {
+    in property <[Archivo]> archivos;
+    in property <bool> en_android;
+    in property <int> paso_pagina;
+    changed paso_pagina => {
+        lista.content_y = Desplazar.pagina(lista.content_y, lista.visible_height, lista.content_height, root.paso_pagina > 0);
+    }
+    callback atras();
+    callback salir();
+    callback abrir(int);
+    callback carpeta(int);
+
+    VerticalLayout {
+        BarraSuperior {
+            titulo: @tr("Ya convertidos");
+            con_atras: true;
+            atras => { root.atras(); }
+            con_salir: root.en_android;
+            salir => { root.salir(); }
+        }
+        HorizontalLayout {
+            vertical_stretch: 0;
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_bottom: 12px;
+            Text {
+                text: @tr("Lo convertido desde que se abrió la app. Al cerrarla, esta lista se borra.");
+                font_size: Estilo.letra_secundaria;
+                color: Estilo.texto_secundario;
+                wrap: word_wrap;
+            }
+        }
+        HorizontalLayout {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_bottom: 16px;
+            vertical_stretch: 1;
+            Capa {
+                lista := ListView {
+                    for archivo[i] in root.archivos : FilaArchivo {
+                        archivo: archivo;
+                        en_resumen: true;
+                        con_carpeta: true;
+                        ultima: i == root.archivos.length - 1;
+                        abrir => { root.abrir(i); }
+                        carpeta => { root.carpeta(i); }
+                    }
+                }
+            }
+        }
+    }
+}

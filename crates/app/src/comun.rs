@@ -19,7 +19,26 @@ pub fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>, al_cambiar_ajustes:
         if subcarpetas >= 0 {
             ajustes.subcarpetas = subcarpetas == 1;
         }
-        t.convertir(rutas, &ajustes);
+        t.anadir(rutas, &ajustes);
+    });
+
+    // Lista previa
+    v.on_quitar(|i| trabajo::quitar(i as usize));
+    v.on_dar_clave(|i, clave, compartir| trabajo::dar_clave(i as usize, clave.to_string(), compartir));
+    v.on_forzar(|i| trabajo::forzar(i as usize));
+    v.on_descartar_lista(trabajo::descartar_lista);
+    v.on_seguir_esperando(trabajo::seguir_esperando);
+    let t = trabajo.clone();
+    v.on_convertir(move || t.convertir_lista());
+    v.on_abrir_convertido(|i| {
+        if let Some(epub) = trabajo::convertido(i as usize) {
+            sistema::abrir(&epub);
+        }
+    });
+    v.on_carpeta_convertido(|i| {
+        if let Some(epub) = trabajo::convertido(i as usize) {
+            sistema::mostrar_en_carpeta(&epub);
+        }
     });
 
     let t = trabajo.clone();
@@ -32,6 +51,8 @@ pub fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>, al_cambiar_ajustes:
         let a = v.get_ajustes();
         sistema::aplicar_idioma(a.idioma_app);
         al_cambiar_ajustes(&v);
+        // La lista previa, con la configuración nueva
+        trabajo::ajustes_cambiados(&v);
         if let Err(e) = ajustes::guardar(&a) {
             eprintln!("no se puede guardar la configuración: {e}");
         }

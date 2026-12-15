@@ -13,6 +13,11 @@ export component PantallaResumen {
     in property <bool> cancelado;
     in property <EstadoArchivo> filtro;
     in property <bool> filtrando;
+    in property <int> guardados;          // EPUB guardados en esta tanda
+    in property <string> carpeta_guardados;
+    in property <int> carpetas_guardados;
+    in property <int> esperando;          // PDF que han llegado durante la conversión
+    callback seguir_esperando();
     callback filtrar(EstadoArchivo);
     callback abrir_epub(int);            // índice en `archivos`
     callback abrir_carpeta();
@@ -49,6 +54,51 @@ export component PantallaResumen {
                 font_size: Estilo.letra_cuerpo;
                 color: Estilo.texto_secundario;
                 wrap: word_wrap;
+            }
+        }
+
+        // Aviso verde: cuántos EPUB se han guardado y dónde, con «Abrir carpeta»
+        if root.guardados > 0 : HorizontalLayout {
+            vertical_stretch: 0;
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_top: 12px;
+            Rectangle {
+                border_radius: Estilo.radio_capa;
+                background: Estilo.exito_fondo;
+                border_width: Estilo.estado_en_circulo ? 0px : 1px;
+                border_color: Estilo.borde_capa;
+                accessible_role: groupbox;
+                accessible_label: Textos.guardados(root.guardados, root.carpeta_guardados, root.carpetas_guardados);
+                HorizontalLayout {
+                    padding_left: 16px;
+                    padding_right: 8px;
+                    padding_top: 8px;
+                    padding_bottom: 8px;
+                    spacing: 12px;
+                    Image {
+                        cross_axis_self_alignment: center;
+                        width: 20px;
+                        source: Iconos.correcto;
+                        colorize: Estilo.exito;
+                    }
+                    Text {
+                        horizontal_stretch: 1;
+                        vertical_alignment: center;
+                        text: Textos.guardados(root.guardados, root.carpeta_guardados, root.carpetas_guardados);
+                        font_size: Estilo.letra_cuerpo;
+                        color: Estilo.en_exito_fondo;
+                        wrap: word_wrap;
+                    }
+                    Button {
+                        cross_axis_self_alignment: center;
+                        icon: Iconos.carpeta_abierta;
+                        colorize_icon: true;
+                        text: @tr("Abrir carpeta");
+                        clicked => { root.abrir_carpeta(); }
+                        Tooltip { text: @markdown("\{@tr("Abrir la carpeta donde se han guardado los EPUB")}"); }
+                    }
+                }
             }
         }
 
@@ -129,17 +179,16 @@ export component PantallaResumen {
             padding_top: 12px;
             padding_bottom: 16px;
             spacing: 8px;
-            Button {
-                icon: Iconos.carpeta_abierta;
-                colorize_icon: true;
-                text: @tr("Abrir carpeta con el resultado");
-                clicked => { root.abrir_carpeta(); }
+            if root.esperando > 0 : Button {
+                text: @tr("Seguir con los que esperan ({0})", root.esperando);
+                primary: true;
+                clicked => { root.seguir_esperando(); }
             }
             Button {
                 icon: Iconos.inicio;
                 colorize_icon: true;
                 text: @tr("Inicio");
-                primary: true;
+                primary: root.esperando == 0;
                 clicked => { root.inicio(); }
             }
         }
@@ -159,13 +208,6 @@ export component PantallaResumen {
                 Tooltip { text: @markdown("\{@tr("Copiar al portapapeles la lista de archivos con su resultado")}"); }
             }
             Rectangle { horizontal_stretch: 1; }
-            Button {
-                icon: Iconos.carpeta_abierta;
-                colorize_icon: true;
-                text: @tr("Abrir carpeta");
-                clicked => { root.abrir_carpeta(); }
-                Tooltip { text: @markdown("\{@tr("Abrir la carpeta donde se han guardado los EPUB")}"); }
-            }
             if root.total == 1 && root.correctos == 1 : Button {
                 icon: Iconos.abrir;
                 colorize_icon: true;
@@ -173,11 +215,16 @@ export component PantallaResumen {
                 clicked => { root.abrir_epub(0); }
                 Tooltip { text: @markdown("\{Textos.ayuda_abrir_epub}"); }
             }
+            if root.esperando > 0 : Button {
+                text: @tr("Seguir con los que esperan ({0})", root.esperando);
+                primary: true;
+                clicked => { root.seguir_esperando(); }
+            }
             Button {
                 icon: Iconos.inicio;
                 colorize_icon: true;
                 text: @tr("Inicio");
-                primary: true;
+                primary: root.esperando == 0;
                 clicked => { root.inicio(); }
             }
         }

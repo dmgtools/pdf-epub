@@ -244,7 +244,7 @@ fn android_main(app: AndroidApp) {
     let d = ventana.as_weak();
     vigilante.start(TimerMode::Repeated, Duration::from_millis(300), move || {
         let Some(v) = d.upgrade() else { return };
-        recoger(&v, &notificacion);
+        recoger(&v);
         if java_bool("cancelacionPedida") {
             v.invoke_cancelar();
         }
@@ -267,10 +267,9 @@ fn android_main(app: AndroidApp) {
     trabajo.esperar(Duration::from_secs(5));
 }
 
-/// Recoge los PDF y carpetas que ha dejado la actividad y los pone en la cola. Los que llegan de fuera («Abrir con»,
-/// «Compartir») se convierten en segundo plano si así está en Configuración: la app se va al fondo y solo se ven las
-/// notificaciones.
-fn recoger(v: &Ventana, notificacion: &Notificacion) {
+/// Recoge los PDF y carpetas que ha dejado la actividad y los pone en la lista previa (o con los que esperan, si se
+/// está convirtiendo), con la app a la vista: nada se convierte sin pulsar «Convertir».
+fn recoger(v: &Ventana) {
     let Some(texto) = con_actividad(|env, a| {
         let r = env.call_method(a, jni_str!("tomarPendientes"), jni_sig!("()Ljava/lang/String;"), &[])?;
         a_texto(env, r)
@@ -299,11 +298,6 @@ fn recoger(v: &Ventana, notificacion: &Notificacion) {
     v.set_mensaje_inicio(mensaje);
     if !de_fuera.is_empty() {
         v.invoke_soltar_rutas(rutas_a_modelo(&de_fuera), -1);
-        if v.get_ajustes().segundo_plano {
-            // El servicio tiene que empezar antes de irse al fondo: Android no deja empezarlo después
-            notificacion.empezar(v);
-            java_v!("aSegundoPlano");
-        }
     }
     if !elegidas.is_empty() {
         v.invoke_soltar_rutas(rutas_a_modelo(&elegidas), -1);

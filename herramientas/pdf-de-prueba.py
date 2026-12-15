@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Crea un PDF de prueba pequeño y público (para la CI y las autopruebas de los paquetes), sin dependencias.
 
-Uso: python3 -I herramientas/pdf-de-prueba.py <salida.pdf>
+Uso: python3 -I herramientas/pdf-de-prueba.py [--clave <contraseña>] <salida.pdf>
+
+Con `--clave`, el PDF pide esa contraseña para abrirse (cifrado estándar de PDF, RC4 de 128 bits): es el PDF
+protegido de las pruebas (`tests/corpus/quijote-protegido.pdf`, con la contraseña «inventada»).
 
 Es un librito con portada, tres capítulos con su título en letra grande, párrafos con sangría, números de página
 abajo y marcadores (índice del PDF). El texto es el principio de los tres primeros capítulos de «Don Quijote de la
 Mancha» (Miguel de Cervantes, 1605: dominio público), así que tiene tildes, eñes, «¿» y «¡».
 """
+import hashlib
+import re
 import sys
 
 ANCHO, ALTO = 420, 595          # A5 en puntos
@@ -108,8 +113,69 @@ def paginas():
     return out
 
 
+# Cifrado estándar de PDF (revisión 3, RC4 de 128 bits): ISO 32000-1, 7.6.3
+RELLENO = bytes.fromhex("28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a")
+PERMISOS = -4
+
+
+def rc4(clave, datos):
+    s, j = list(range(256)), 0
+    for i in range(256):
+        j = (j + s[i] + clave[i % len(clave)]) % 256
+        s[i], s[j] = s[j], s[i]
+    out, i, j = bytearray(), 0, 0
+    for b in datos:
+        i = (i + 1) % 256
+        j = (j + s[i]) % 256
+        s[i], s[j] = s[j], s[i]
+        out.append(b ^ s[(s[i] + s[j]) % 256])
+    return bytes(out)
+
+
+def rc4_20_veces(clave, datos):
+    for n in range(20):
+        datos = rc4(bytes(b ^ n for b in clave), datos)
+    return datos
+
+
+def md5_51_veces(datos):
+    h = hashlib.md5(datos).digest()
+    for _ in range(50):
+        h = hashlib.md5(h[:16]).digest()
+    return h[:16]
+
+
+def claves(contrasena, ident):
+    """Las entradas /O y /U y la clave del documento (la misma contraseña de usuario y de propietario)."""
+    rellena = (contrasena.encode("latin-1") + RELLENO)[:32]
+    o = rc4_20_veces(md5_51_veces(rellena), rellena)
+    clave = md5_51_veces(rellena + o + PERMISOS.to_bytes(4, "little", signed=True) + ident)
+    u = rc4_20_veces(clave, hashlib.md5(RELLENO + ident).digest()) + bytes(16)
+    return o, u, clave
+
+
+def cifrar_objeto(cuerpo, numero, clave):
+    """Cifra las cadenas y el flujo de un objeto con la clave de ese objeto."""
+    k = hashlib.md5(clave + numero.to_bytes(3, "little") + bytes(2)).digest()[:16]
+
+    def cadena_cifrada(m):
+        t = m.group(0)[1:-1].replace(b"\\(", b"(").replace(b"\\)", b")").replace(b"\\\\", b"\\")
+        return b"<" + rc4(k, t).hex().encode() + b">"
+
+    if b"\nstream\n" in cuerpo:
+        cabecera, resto = cuerpo.split(b"\nstream\n", 1)
+        flujo = rc4(k, resto[: -len(b"\nendstream")])
+        cabecera = re.sub(rb"/Length \d+", b"/Length %d" % len(flujo), cabecera)
+        return cabecera + b"\nstream\n" + flujo + b"\nendstream"
+    return re.sub(rb"\((?:\\.|[^\\()])*\)", cadena_cifrada, cuerpo)
+
+
 def main():
-    salida = sys.argv[1]
+    argumentos = sys.argv[1:]
+    contrasena = None
+    if argumentos[:1] == ["--clave"]:
+        contrasena, argumentos = argumentos[1], argumentos[2:]
+    salida = argumentos[0]
     objetos = []  # cuerpo de cada objeto; el número es la posición + 1
 
     def nuevo(cuerpo=b""):
@@ -149,6 +215,17 @@ def main():
     info = nuevo(b"<< /Title " + cadena("Don Quijote de la Mancha") + b" /Author " + cadena("Miguel de Cervantes")
                  + b" >>")
 
+    # Con contraseña: cada objeto cifrado y el diccionario /Encrypt (que no se cifra), con un /ID fijo para que el
+    # archivo salga siempre igual
+    final = b""
+    if contrasena is not None:
+        ident = hashlib.md5(b"pdf-epub: PDF protegido de prueba").digest()
+        o, u, clave = claves(contrasena, ident)
+        objetos = [cifrar_objeto(c, i, clave) for i, c in enumerate(objetos, start=1)]
+        cifrado = nuevo(b"<< /Filter /Standard /V 2 /R 3 /Length 128 /O <%s> /U <%s> /P %d >>"
+                        % (o.hex().encode(), u.hex().encode(), PERMISOS))
+        final = b" /Encrypt %d 0 R /ID [<%s> <%s>]" % (cifrado, ident.hex().encode(), ident.hex().encode())
+
     datos = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
     posiciones = []
     for i, cuerpo in enumerate(objetos, start=1):
@@ -158,8 +235,8 @@ def main():
     datos += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objetos) + 1)
     for p in posiciones:
         datos += b"%010d 00000 n \n" % p
-    datos += b"trailer\n<< /Size %d /Root %d 0 R /Info %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
-        len(objetos) + 1, catalogo, info, xref)
+    datos += b"trailer\n<< /Size %d /Root %d 0 R /Info %d 0 R%s >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objetos) + 1, catalogo, info, final, xref)
     with open(salida, "wb") as f:
         f.write(datos)
     print(f"{salida}: {len(hojas)} páginas")

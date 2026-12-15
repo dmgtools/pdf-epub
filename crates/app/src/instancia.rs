@@ -63,19 +63,18 @@ fn bytes_a_ruta(b: &[u8]) -> PathBuf {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Pedido {
     pub rutas: Vec<PathBuf>,
-    /// Viene del menú contextual o de «Abrir con» (puede ir en segundo plano).
-    pub desde_menu: bool,
     /// «Solo esta carpeta» (`Some(false)`) o «Con subcarpetas» (`Some(true)`); `None`: lo de la configuración.
     pub subcarpetas: Option<bool>,
 }
 
 impl Pedido {
-    /// Lee los argumentos de la línea de órdenes: `[--menu] [--subcarpetas | --sin-subcarpetas] rutas…`.
+    /// Lee los argumentos de la línea de órdenes: `[--subcarpetas | --sin-subcarpetas] rutas…`. `--menu` (el menú
+    /// contextual de las versiones con modo en segundo plano) se acepta y no hace nada.
     pub fn de_argumentos(argumentos: &[std::ffi::OsString]) -> Pedido {
         let mut p = Pedido::default();
         for a in argumentos {
             match a.to_str() {
-                Some("--menu") => p.desde_menu = true,
+                Some("--menu") => {}
                 Some("--subcarpetas") => p.subcarpetas = Some(true),
                 Some("--sin-subcarpetas") => p.subcarpetas = Some(false),
                 // Completa, como las que llegan de otras ventanas (salen así en el resumen que se copia)
@@ -89,9 +88,6 @@ impl Pedido {
     /// (`/…` o `C:\…`), así que no se confunden.
     fn opciones(&self) -> Vec<&'static str> {
         let mut o = Vec::new();
-        if self.desde_menu {
-            o.push("--menu");
-        }
         match self.subcarpetas {
             Some(true) => o.push("--subcarpetas"),
             Some(false) => o.push("--sin-subcarpetas"),
@@ -202,7 +198,7 @@ fn leer_mensaje(mut conexion: TcpStream, clave: &str) -> Option<Pedido> {
     let mut pedido = Pedido::default();
     for p in partes.filter(|p| !p.is_empty()) {
         match p {
-            b"--menu" => pedido.desde_menu = true,
+            b"--menu" => {}
             b"--subcarpetas" => pedido.subcarpetas = Some(true),
             b"--sin-subcarpetas" => pedido.subcarpetas = Some(false),
             _ => pedido.rutas.push(bytes_a_ruta(p)),
@@ -258,10 +254,9 @@ mod tests {
         let args: Vec<std::ffi::OsString> =
             ["--menu", "--sin-subcarpetas", "/libros/a.pdf", "/libros"].iter().map(Into::into).collect();
         let p = Pedido::de_argumentos(&args);
-        assert!(p.desde_menu);
         assert_eq!(p.subcarpetas, Some(false));
         assert_eq!(p.rutas, vec![PathBuf::from("/libros/a.pdf"), PathBuf::from("/libros")]);
-        assert_eq!(p.opciones(), vec!["--menu", "--sin-subcarpetas"]);
+        assert_eq!(p.opciones(), vec!["--sin-subcarpetas"]);
         assert_eq!(Pedido::de_argumentos(&[]), Pedido::default());
     }
 

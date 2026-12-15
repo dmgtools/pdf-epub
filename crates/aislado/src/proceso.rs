@@ -5,7 +5,7 @@ use crate::Taller;
 use crate::mensajes::{Canal, Orden, Respuesta};
 use crate::sistema;
 use nucleo::libro::{Formato, Imagen};
-use nucleo::{Encargo, Error, Evento, Leido};
+use nucleo::{Diagnostico, Encargo, Error, Evento, Leido};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,13 +21,44 @@ pub fn leer(
     progreso: &mut dyn FnMut(Evento),
     parar: &(dyn Fn() -> bool + Sync),
 ) -> Result<Leido, Error> {
+    en_proceso(t, ruta, encargo, parar, |pdfium, encargo, archivo| Orden::Leer { pdfium, encargo, archivo }, |canal, orden| {
+        hablar(canal, orden, progreso)
+    })
+}
+
+/// Lo analiza sin convertirlo, en un proceso aislado nuevo.
+pub fn analizar(t: &Taller, ruta: &Path, encargo: &Encargo, parar: &(dyn Fn() -> bool + Sync)) -> Result<Diagnostico, Error> {
+    en_proceso(t, ruta, encargo, parar, |pdfium, encargo, archivo| Orden::Analizar { pdfium, encargo, archivo }, |canal, orden| {
+        canal.enviar(orden, &[])?;
+        loop {
+            match canal.recibir()? {
+                (Respuesta::Analisis(d), _) => return Ok(Ok(d)),
+                (Respuesta::Error(e), _) => return Ok(Err(e)),
+                // El avance de la muestra del OCR no se enseña
+                (Respuesta::Avance { .. }, _) => {}
+                _ => return Err(std::io::ErrorKind::InvalidData.into()),
+            }
+        }
+    })
+}
+
+/// Lanza el proceso con el PDF, le da la orden y lo cierra al terminar o en cuanto `parar` diga que sí, aunque esté a
+/// mitad de algo.
+fn en_proceso<T>(
+    t: &Taller,
+    ruta: &Path,
+    encargo: &Encargo,
+    parar: &(dyn Fn() -> bool + Sync),
+    orden: impl FnOnce(std::path::PathBuf, Encargo, u64) -> Orden,
+    hablar: impl FnOnce(&mut Canal, &Orden) -> std::io::Result<Result<T, Error>>,
+) -> Result<T, Error> {
     let pdf = std::fs::File::open(ruta).map_err(|e| Error::Lectura(e.to_string()))?;
     let sistema::Lanzado { hijo, mut canal, pdfium, ocr, archivo } = sistema::lanzar(t, &pdf).ok_or(Error::SinAislar)?;
     drop(pdf);
     // El OCR, en la carpeta que el proceso puede leer (no en la que diga la configuración)
-    let encargo = Encargo { carpeta_ocr: ocr, ..encargo.clone() };
+    let orden = orden(pdfium, Encargo { carpeta_ocr: ocr, ..encargo.clone() }, archivo);
     let terminado = AtomicBool::new(false);
-    let leido = std::thread::scope(|hilos| {
+    let r = std::thread::scope(|hilos| {
         hilos.spawn(|| {
             while !terminado.load(Ordering::Relaxed) {
                 if parar() {
@@ -37,7 +68,7 @@ pub fn leer(
                 std::thread::sleep(VIGILAR);
             }
         });
-        let r = hablar(&mut canal, &Orden::Leer { pdfium, encargo, archivo }, progreso);
+        let r = hablar(&mut canal, &orden);
         terminado.store(true, Ordering::Relaxed);
         r
     });
@@ -47,7 +78,7 @@ pub fn leer(
     {
         eprintln!("memoria del proceso aislado: {} MB como mucho", m >> 20);
     }
-    match leido {
+    match r {
         Ok(r) => r,
         // Se ha cerrado: porque se le ha parado o por su cuenta (un fallo, la memoria, un PDF malicioso)
         Err(_) if parar() => Err(Error::Cancelado),
@@ -90,6 +121,7 @@ fn hablar(canal: &mut Canal, orden: &Orden, progreso: &mut dyn FnMut(Evento)) ->
             }
             (Respuesta::Capitulo(c), _) => capitulos.push(c),
             (Respuesta::Error(e), _) => return Ok(Err(e)),
+            (Respuesta::Analisis(_), _) => return Err(malo()),
             (Respuesta::Leido(leido), _) => {
                 let mut leido = *leido;
                 // Cada imagen del libro, con la suya: del mismo formato y tamaño

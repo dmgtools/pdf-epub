@@ -34,6 +34,10 @@ en la tabla de estado de ese plan.
   directamente. `nucleo::convertir` es solo para las pruebas y los ejemplos. No hay modo sin
   aislar: si no se puede crear, el PDF no se abre (`Error::SinAislar`).
 - **El ejecutable es también el proceso aislado:** cada `main` empieza por `aislado::si_soy_el_aislado()`.
+- **La lista previa también va aislada:** antes de convertir, cada PDF se analiza con `aislado::Taller::analizar`
+  (`Orden::Analizar`, que da un `nucleo::Diagnostico`), en un proceso nuevo, unos pocos a la vez. Lo usan la app
+  (`trabajo.rs`) y `pdf-epub --analizar`. Las contraseñas solo viven en memoria (`Encargo.clave`, que llega al
+  proceso aislado) y se olvidan al convertir o descartar la lista; nunca se guardan ni salen en mensajes.
 - **Lo que devuelve no es de fiar:** el libro llega por partes y se repasa en tres pasos. 1) Cada imagen sale **sin
   codificar** en cuanto se tiene (`nucleo::pdf::sacar_imagenes`) y la app la codifica (`Pixeles::codificar`): no se
   lee ningún formato de imagen que venga de él. 2) `Leido::comprobar`: anclas, notas, capítulos e imágenes que
@@ -57,6 +61,10 @@ en la tabla de estado de ese plan.
   En Windows se compila con `AR_x86_64_pc_windows_msvc=llvm-ar-21 cargo xwin test --no-run --target
   x86_64-pc-windows-msvc -p aislado --test aislamiento` y se ejecuta en una carpeta de `C:` con `PDF_EPUB_PDFIUM`
   apuntando a la carpeta de `pdfium.dll` y `ocr/`.
+- **La prueba de la ventana** es `crates/app/tests/lista.rs`: sin pantalla, de soltar los PDF a «Ya convertidos»
+  (contraseña mala, buena y compartida, configuración que cambia, lo que espera), con procesos aislados de verdad.
+  Necesita `herramientas/recursos.sh linux-x64`. El PDF protegido del corpus (`tests/corpus/quijote-protegido.pdf`,
+  contraseña «inventada») sale de `herramientas/pdf-de-prueba.py --clave inventada`.
 - **Tipos que pasan de un proceso a otro** (`Encargo`, `Leido`, `Error`, el libro): las variantes nuevas, al final
   del `enum`.
 

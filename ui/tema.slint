@@ -4,7 +4,7 @@
 import { Estilo, Iconos } from "@estilo/estilo.slint";
 export { Estilo, Iconos }
 
-export enum Pantalla { inicio, convirtiendo, resumen, configuracion, acerca }
+export enum Pantalla { inicio, convirtiendo, resumen, configuracion, acerca, lista, convertidos }
 
 /// Estado de un archivo en la cola y en el resumen (sección 7 del plan).
 export enum EstadoArchivo {
@@ -16,6 +16,12 @@ export enum EstadoArchivo {
     como_imagenes,
     protegido,
     error,
+    // Solo en la lista previa (antes de convertir)
+    revisando,
+    con_texto,
+    escaneado,
+    mixto,
+    limite,
 }
 
 /// Fase de la conversión de un archivo en curso.
@@ -40,6 +46,18 @@ export struct Archivo {
     segundos: float,   // lo que ha tardado
     motivo: Motivo,
     detalle_error: string,
+    // En la lista previa (`paginas` y `bytes`, los del PDF)
+    escaneadas: int,
+    idioma: string,        // «es», «ca», «en» o vacío si no se sabe
+    ocr: bool,             // las páginas escaneadas pasan por el OCR
+    firmado: bool,
+    adjuntos: bool,        // lleva JavaScript o adjuntos
+    con_clave: bool,       // se abre con la contraseña que se ha dado
+    clave_mala: bool,      // la contraseña que se ha dado no es la suya
+    ya_tiene: int,         // ya tiene su EPUB: 0 no · 1 se deja · 2 se sustituye · 3 se crea otro (`nuevo_nombre`)
+    nuevo_nombre: string,
+    limite: int,           // el límite que pasa: páginas o MB
+    limite_paginas: bool,  // el límite que pasa es el de páginas (si no, el de tamaño)
 }
 
 /// Recuento por estado para las tarjetas del resumen.
@@ -95,7 +113,6 @@ export struct Ajustes {
     si_existe: int,        // 0 dejarlo · 1 sustituirlo · 2 crear otro
     subcarpetas: bool,
     menu_contextual: bool,
-    segundo_plano: bool,
     abrir_carpeta: bool,
     idioma_app: int,       // 0 sistema · 1 español · 2 català · 3 English
     tema: int,             // 0 sistema · 1 claro · 2 oscuro
@@ -123,7 +140,9 @@ export global Estados {
         if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return Estilo.exito; }
         if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return Estilo.aviso; }
         if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return Estilo.error; }
-        if (e == EstadoArchivo.convirtiendo) { return Estilo.acento; }
+        if (e == EstadoArchivo.convirtiendo || e == EstadoArchivo.con_texto || e == EstadoArchivo.escaneado
+            || e == EstadoArchivo.mixto) { return Estilo.acento; }
+        if (e == EstadoArchivo.limite) { return Estilo.aviso; }
         return Estilo.neutro;
     }
 
@@ -132,7 +151,9 @@ export global Estados {
         if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return Estilo.exito_fondo; }
         if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return Estilo.aviso_fondo; }
         if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return Estilo.error_fondo; }
-        if (e == EstadoArchivo.convirtiendo) { return Estilo.acento_suave; }
+        if (e == EstadoArchivo.convirtiendo || e == EstadoArchivo.con_texto || e == EstadoArchivo.escaneado
+            || e == EstadoArchivo.mixto) { return Estilo.acento_suave; }
+        if (e == EstadoArchivo.limite) { return Estilo.aviso_fondo; }
         return Estilo.neutro_fondo;
     }
 
@@ -141,7 +162,9 @@ export global Estados {
         if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return Estilo.en_exito_fondo; }
         if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return Estilo.en_aviso_fondo; }
         if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return Estilo.en_error_fondo; }
-        if (e == EstadoArchivo.convirtiendo) { return Estilo.en_acento_suave; }
+        if (e == EstadoArchivo.convirtiendo || e == EstadoArchivo.con_texto || e == EstadoArchivo.escaneado
+            || e == EstadoArchivo.mixto) { return Estilo.en_acento_suave; }
+        if (e == EstadoArchivo.limite) { return Estilo.en_aviso_fondo; }
         return Estilo.en_neutro_fondo;
     }
 
@@ -153,6 +176,11 @@ export global Estados {
         if (e == EstadoArchivo.revisar_ocr) { return @tr("Con OCR, revisar"); }
         if (e == EstadoArchivo.como_imagenes) { return @tr("Como imágenes"); }
         if (e == EstadoArchivo.protegido) { return @tr("Protegido"); }
+        if (e == EstadoArchivo.revisando) { return @tr("Revisando"); }
+        if (e == EstadoArchivo.con_texto) { return @tr("Con texto"); }
+        if (e == EstadoArchivo.escaneado) { return @tr("Escaneado"); }
+        if (e == EstadoArchivo.mixto) { return @tr("Con páginas escaneadas"); }
+        if (e == EstadoArchivo.limite) { return @tr("Supera un límite"); }
         return @tr("Error");
     }
 
@@ -172,6 +200,10 @@ export global Estados {
         if (e == EstadoArchivo.revisar_ocr) { return Iconos.ocr; }
         if (e == EstadoArchivo.como_imagenes) { return Iconos.imagen; }
         if (e == EstadoArchivo.protegido) { return Iconos.candado; }
+        if (e == EstadoArchivo.revisando) { return Iconos.convirtiendo; }
+        if (e == EstadoArchivo.con_texto) { return Iconos.libro; }
+        if (e == EstadoArchivo.escaneado || e == EstadoArchivo.mixto) { return Iconos.ocr; }
+        if (e == EstadoArchivo.limite) { return Iconos.aviso; }
         return Iconos.error;
     }
 
@@ -292,6 +324,69 @@ export global Textos {
         let imagenes = a.imagenes > 0 ? " · " + @tr("{n} imagen" | "{n} imágenes" % a.imagenes) : "";
         let ocr = a.paginas_ocr > 0 ? " · " + @tr("{0} con OCR", a.paginas_ocr) : "";
         return paginas + imagenes + ocr + " · " + root.peso(a.bytes) + " · " + root.tiempo(a.segundos);
+    }
+
+    /// El idioma de un libro en la lista previa.
+    public pure function idioma(codigo: string) -> string {
+        if (codigo == "es") { return @tr("castellano"); }
+        if (codigo == "ca") { return @tr("catalán"); }
+        if (codigo == "en") { return @tr("inglés"); }
+        return @tr("idioma sin detectar");
+    }
+
+    /// ¿Se convierte este archivo de la lista previa?
+    public pure function se_convierte(a: Archivo) -> bool {
+        return a.estado == EstadoArchivo.con_texto || a.estado == EstadoArchivo.escaneado
+            || a.estado == EstadoArchivo.mixto || a.estado == EstadoArchivo.como_imagenes;
+    }
+
+    /// Segunda línea de un archivo en la lista previa: lo que se sabe de él y cómo saldrá.
+    public pure function detalle_lista(a: Archivo) -> string {
+        let paginas = @tr("{n} página" | "{n} páginas" % a.paginas);
+        if (a.estado == EstadoArchivo.revisando) { return @tr("Revisando…"); }
+        if (a.estado == EstadoArchivo.error) { return Estados.motivo(a.motivo, a.detalle_error); }
+        if (a.estado == EstadoArchivo.protegido) {
+            return a.clave_mala ? @tr("La contraseña no es la de este PDF") : @tr("Pide contraseña para abrirse");
+        }
+        if (a.estado == EstadoArchivo.ya_existia) { return @tr("Ya tiene su EPUB: se deja como está"); }
+        if (a.estado == EstadoArchivo.limite) {
+            return a.limite_paginas ? @tr("{0}: supera el límite de {1}", paginas, a.limite)
+                : @tr("{0}: supera el límite de {1} MB", root.peso(a.bytes), a.limite);
+        }
+        if (a.estado == EstadoArchivo.como_imagenes) {
+            return @tr("Cada página como imagen (cómic, revista…)") + " · " + paginas + " · " + root.peso(a.bytes);
+        }
+        if (a.estado == EstadoArchivo.escaneado) {
+            return (a.ocr ? @tr("Con OCR") : @tr("Sin OCR: las páginas van como imagen")) + " · " + paginas + " · "
+                + root.peso(a.bytes);
+        }
+        if (a.estado == EstadoArchivo.mixto) {
+            return paginas + " · " + (a.ocr ? @tr("{n} escaneada, con OCR" | "{n} escaneadas, con OCR" % a.escaneadas)
+                : @tr("{n} escaneada, como imagen" | "{n} escaneadas, como imagen" % a.escaneadas))
+                + " · " + root.idioma(a.idioma);
+        }
+        return paginas + " · " + root.peso(a.bytes) + " · " + root.idioma(a.idioma);
+    }
+
+    /// Tercera línea en la lista previa: avisos que no impiden convertirlo (vacía si no hay).
+    public pure function nota_lista(a: Archivo) -> string {
+        if (a.estado == EstadoArchivo.revisando || a.estado == EstadoArchivo.error
+            || a.estado == EstadoArchivo.protegido || a.estado == EstadoArchivo.ya_existia) { return ""; }
+        let clave = a.con_clave ? @tr("Con contraseña: el EPUB sale sin ella") : "";
+        let ya = a.ya_tiene == 2 ? @tr("Ya tiene su EPUB: se sustituirá")
+            : a.ya_tiene == 3 ? @tr("Ya tiene su EPUB: se creará «{0}»", a.nuevo_nombre) : "";
+        let firma = a.firmado ? @tr("Firmado digitalmente: el EPUB no lleva la firma") : "";
+        let adjuntos = a.adjuntos ? @tr("Lleva JavaScript o adjuntos: ni se ejecutan ni pasan al EPUB") : "";
+        let s1 = clave == "" ? ya : ya == "" ? clave : clave + " · " + ya;
+        let s2 = s1 == "" ? firma : firma == "" ? s1 : s1 + " · " + firma;
+        return s2 == "" ? adjuntos : adjuntos == "" ? s2 : s2 + " · " + adjuntos;
+    }
+
+    /// El aviso verde del resumen: dónde se han guardado los EPUB.
+    public pure function guardados(n: int, carpeta: string, carpetas: int) -> string {
+        if (carpetas > 1) { return @tr("{0} EPUB guardados en {1} carpetas", n, carpetas); }
+        if (n == 1) { return @tr("1 EPUB guardado en «{0}»", carpeta); }
+        return @tr("{0} EPUB guardados en «{1}»", n, carpeta);
     }
 
     /// Una línea del resumen que se copia: «✅ Convertido · /ruta/Soy leyenda.pdf · 160 páginas · …».

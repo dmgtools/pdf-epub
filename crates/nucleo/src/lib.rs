@@ -63,6 +63,8 @@ pub enum Error {
     SinAislar,
     /// Lo que ha devuelto el proceso aislado, o el EPUB que saldría, no es como tiene que ser: no se guarda.
     Rechazado,
+    /// La contraseña dada no abre el PDF.
+    ClaveIncorrecta,
 }
 
 /// Qué límite supera un PDF.
@@ -89,6 +91,7 @@ impl std::fmt::Display for Error {
             Error::Limite(Limite::Tiempo) => write!(f, "la conversión supera el límite de tiempo"),
             Error::Detenido => write!(f, "el proceso que leía el PDF se ha cerrado antes de terminar"),
             Error::SinAislar => write!(f, "no se ha podido crear el proceso aislado en el que se abren los PDF"),
+            Error::ClaveIncorrecta => write!(f, "la contraseña no es la de este PDF"),
             Error::Rechazado => write!(f, "lo que ha salido de leer el PDF no es válido y no se ha guardado: el PDF puede ser malicioso"),
         }
     }
@@ -164,6 +167,8 @@ pub struct Opciones {
     /// Carpeta del OCR (`None`: la variable `PDF_EPUB_OCR` o `ocr/` junto al ejecutable).
     pub carpeta_ocr: Option<PathBuf>,
     pub limites: Limites,
+    /// Contraseña para abrir los PDF protegidos. Nunca se guarda.
+    pub clave: Option<String>,
 }
 
 impl Default for Opciones {
@@ -185,6 +190,7 @@ impl Default for Opciones {
             notas_emergentes: true,
             carpeta_ocr: None,
             limites: Limites::NORMALES,
+            clave: None,
         }
     }
 }
@@ -303,6 +309,18 @@ pub fn ruta_epub(pdf: &Path) -> PathBuf {
     pdf.with_extension("epub")
 }
 
+/// `Mi libro (2).epub`, o el primer número que no exista: dónde va el EPUB con «Si existe: crear otro».
+pub fn ruta_epub_numerada(pdf: &Path) -> PathBuf {
+    let base = pdf.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let mut destino = ruta_epub(pdf);
+    let mut n = 2;
+    while destino.exists() {
+        destino = pdf.with_file_name(format!("{base} ({n}).epub"));
+        n += 1;
+    }
+    destino
+}
+
 /// Comprueba que el archivo empieza por la firma de un PDF (en los primeros 1024 bytes, como los lectores).
 pub fn es_pdf(ruta: &Path) -> Result<bool, Error> {
     use std::io::Read;
@@ -404,6 +422,8 @@ pub struct Encargo {
     /// Nombre del archivo, sin la extensión: es el título si el PDF no trae uno bueno.
     pub nombre: String,
     pub identificador: String,
+    /// La contraseña, si la pide (se le da al proceso aislado y se olvida).
+    pub clave: Option<String>,
 }
 
 impl Encargo {
@@ -422,6 +442,7 @@ impl Encargo {
             max_paginas: op.limites.paginas,
             nombre: ruta.file_stem().map(|s| s.to_string_lossy().trim().to_string()).unwrap_or_default(),
             identificador: identificador(ruta),
+            clave: op.clave.clone(),
         }
     }
 }
@@ -459,7 +480,7 @@ pub fn convertir(
     cancelado: &AtomicBool,
 ) -> Estado {
     convertir_con(ruta, op, progreso, cancelado, &mut |ruta, encargo, progreso, parar| {
-        leer_libro(pdfium, &pdf::Fuente::abrir(ruta)?, encargo, progreso, parar)
+        leer_libro(pdfium, &pdf::Fuente::abrir(ruta)?.con_clave(encargo.clave.clone()), encargo, progreso, parar)
     })
 }
 
@@ -503,14 +524,7 @@ fn convertir_hasta(
         match op.si_existe {
             SiExiste::Dejar => return Estado::YaExistia { destino },
             SiExiste::Sustituir => {}
-            SiExiste::Numerar => {
-                let base = ruta.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-                let mut n = 2;
-                while destino.exists() {
-                    destino = ruta.with_file_name(format!("{base} ({n}).epub"));
-                    n += 1;
-                }
-            }
+            SiExiste::Numerar => destino = ruta_epub_numerada(ruta),
         }
     }
     if op.simulacion {
@@ -574,6 +588,89 @@ fn convertir_hasta(
     }
 }
 
+/// ¿Sale con las páginas como imagen? Lo que dice el modo y, en el automático, el texto que tiene: con poco, una
+/// muestra del OCR decide entre libro escaneado (texto, con OCR) y cómic o revista (páginas como imagen).
+fn como_imagenes(pdfium: &Pdfium, pdf: &pdf::Fuente, encargo: &Encargo, lector_ocr: pdf::LectorOcr) -> Result<bool, Error> {
+    Ok(match encargo.modo {
+        Modo::Texto => false,
+        Modo::Paginas => true,
+        Modo::Automatico => {
+            let t = pdf::texto_por_pagina(pdfium, pdf)?;
+            if t >= TEXTO_MINIMO_POR_PAGINA {
+                false
+            } else {
+                // Casi sin texto: libro escaneado (con OCR) o cómic (páginas como imagen)
+                let muestra = if encargo.ocr { pdf::muestra_ocr(pdfium, pdf, lector_ocr) } else { Err(Error::Ocr(String::new())) };
+                if std::env::var_os("PDF_EPUB_DEPURAR").is_some() {
+                    eprintln!("{t:.0} caracteres por página; muestra del OCR: {muestra:?}");
+                }
+                match muestra {
+                    Ok((letras, confianza)) => letras < LETRAS_LIBRO_ESCANEADO || confianza < 0.6,
+                    Err(Error::Ocr(_)) => true,
+                    Err(e) => return Err(e),
+                }
+            }
+        }
+    })
+}
+
+/// Lo que se sabe de un PDF sin convertirlo: lo que enseña la pantalla previa y `pdf-epub --analizar`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Diagnostico {
+    pub paginas: usize,
+    pub con_texto: usize,
+    /// Cubiertas de imágenes y casi sin letras: pasan por el OCR, si está.
+    pub escaneadas: usize,
+    /// Con el modo automático, saldría con las páginas como imagen (cómic, revista…); si no, como texto.
+    pub fijo: bool,
+    /// El idioma detectado (`None`: no se sabe, p. ej. escaneado).
+    pub idioma: Option<Idioma>,
+    /// Firmado digitalmente (el EPUB no lleva la firma).
+    pub firmado: bool,
+    /// Lleva adjuntos o JavaScript (ni se ejecutan ni pasan al EPUB).
+    pub adjuntos: bool,
+    pub javascript: bool,
+    /// Se ha abierto con la contraseña (el EPUB sale sin ella).
+    pub con_clave: bool,
+}
+
+impl Diagnostico {
+    /// ¿Saldrá con las páginas como imagen con este modo?
+    pub fn saldra_fijo(&self, modo: Modo) -> bool {
+        match modo {
+            Modo::Automatico => self.fijo,
+            Modo::Texto => false,
+            Modo::Paginas => true,
+        }
+    }
+}
+
+/// Analiza el PDF sin convertirlo (en el proceso aislado): decide como la conversión en modo automático si saldría
+/// como texto o como imágenes, así que tarda más con los escaneados (la muestra del OCR). El modo y el idioma de la
+/// configuración se aplican después, sin volver a analizarlo; si cambia el OCR, sí hay que volver a hacerlo.
+pub fn diagnosticar(pdfium: &Pdfium, pdf: &pdf::Fuente, encargo: &Encargo) -> Result<Diagnostico, Error> {
+    let pdf::Paginas { tipos, muestra, firmado, adjuntos, con_clave } = pdf::tipos_de_pagina(pdfium, pdf)?;
+    let cuantas = |t: pdf::TipoPagina| tipos.iter().filter(|x| **x == t).count();
+    let carpeta_ocr = encargo.carpeta_ocr.clone();
+    let leer_ocr = |img: &image::RgbImage| leer_con_ocr(carpeta_ocr.as_deref(), img);
+    let lector_ocr = pdf::LectorOcr { leer: &leer_ocr, hilos: hilos_ocr(), todas: encargo.ocr_todas };
+    let fijo = como_imagenes(pdfium, pdf, &Encargo { modo: Modo::Automatico, ..encargo.clone() }, lector_ocr)?;
+    // En los bytes del archivo: no hace falta abrirlo otra vez (en un PDF comprimido puede no verse)
+    let vistas = pdf.marcas(&[b"/JavaScript", b"/JS ", b"/JS(", b"/JS<", b"/JS\n", b"/JS\r", b"/EmbeddedFile"]);
+    let javascript = vistas[..6].iter().any(|v| *v);
+    Ok(Diagnostico {
+        paginas: tipos.len(),
+        con_texto: cuantas(pdf::TipoPagina::ConTexto),
+        escaneadas: cuantas(pdf::TipoPagina::Escaneada),
+        fijo,
+        idioma: idioma::detectar(&muestra),
+        firmado,
+        adjuntos: adjuntos || vistas[6],
+        javascript,
+        con_clave,
+    })
+}
+
 /// Lee el PDF y monta el libro, sin escribir nada: es lo único que usa PDFium y el OCR, y lo que hace el proceso
 /// aislado.
 pub fn leer_libro(
@@ -592,28 +689,7 @@ pub fn leer_libro(
     let carpeta_ocr = encargo.carpeta_ocr.clone();
     let leer_ocr = |img: &image::RgbImage| leer_con_ocr(carpeta_ocr.as_deref(), img);
     let lector_ocr = pdf::LectorOcr { leer: &leer_ocr, hilos: hilos_ocr(), todas: encargo.ocr_todas };
-    let depurar = std::env::var_os("PDF_EPUB_DEPURAR").is_some();
-    let fijo = match encargo.modo {
-        Modo::Texto => false,
-        Modo::Paginas => true,
-        Modo::Automatico => {
-            let t = pdf::texto_por_pagina(pdfium, pdf)?;
-            if t >= TEXTO_MINIMO_POR_PAGINA {
-                false
-            } else {
-                // Casi sin texto: libro escaneado (con OCR) o cómic (páginas como imagen)
-                let muestra = if encargo.ocr { pdf::muestra_ocr(pdfium, pdf, lector_ocr) } else { Err(Error::Ocr(String::new())) };
-                if depurar {
-                    eprintln!("{t:.0} caracteres por página; muestra del OCR: {muestra:?}");
-                }
-                match muestra {
-                    Ok((letras, confianza)) => letras < LETRAS_LIBRO_ESCANEADO || confianza < 0.6,
-                    Err(Error::Ocr(_)) => true,
-                    Err(e) => return Err(e),
-                }
-            }
-        }
-    };
+    let fijo = como_imagenes(pdfium, pdf, encargo, lector_ocr)?;
     if fijo {
         return leer_fijo(pdfium, pdf, encargo, progreso, parar);
     }
@@ -726,7 +802,7 @@ pub fn convertir_lote(
     cancelado: &AtomicBool,
 ) -> Vec<(PathBuf, Estado)> {
     convertir_lote_con(rutas, op, progreso, cancelado, &mut |ruta, encargo, progreso, parar| {
-        leer_libro(pdfium, &pdf::Fuente::abrir(ruta)?, encargo, progreso, parar)
+        leer_libro(pdfium, &pdf::Fuente::abrir(ruta)?.con_clave(encargo.clave.clone()), encargo, progreso, parar)
     })
 }
 

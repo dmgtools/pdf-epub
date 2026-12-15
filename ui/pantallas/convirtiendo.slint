@@ -12,6 +12,7 @@ export component PantallaConvirtiendo {
     in property <float> progreso;      // 0..1, de todo el lote
     in property <string> actual;       // nombre del archivo que se convierte
     in property <bool> cancelando;
+    in property <int> esperando;       // PDF que han llegado durante la conversión
     in property <bool> en_android;
     // RePág y AvPág (lo manda app.slint): una página arriba (negativo) o abajo (positivo)
     in property <int> paso_pagina;
@@ -81,8 +82,10 @@ export component PantallaConvirtiendo {
             Text {
                 horizontal_stretch: 1;
                 vertical_alignment: center;
-                text: root.en_android ? @tr("Si compartes más PDF con la app, se añaden a la cola.")
-                    : @tr("Si sueltas más PDF, se añaden a la cola.");
+                text: root.esperando > 0
+                    ? @tr("{n} PDF espera a que termine esta conversión." | "{n} PDF esperan a que termine esta conversión." % root.esperando)
+                    : root.en_android ? @tr("Si compartes más PDF con la app, esperan a que termine esta conversión.")
+                    : @tr("Si sueltas más PDF, esperan a que termine esta conversión.");
                 font_size: Estilo.letra_secundaria;
                 color: Estilo.texto_secundario;
                 wrap: word_wrap;

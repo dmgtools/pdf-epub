@@ -118,7 +118,6 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     atender(&ventana, pedido);
     slint::run_event_loop_until_quit()?;
     let _ = ventana.hide();
-    bandeja::terminar();
 
     // Al salir: otra ventana ya puede ser la principal, y que no quede ningún EPUB a medias
     instancia::olvidar();
@@ -132,20 +131,10 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// Lo que pide esta ventana al abrirse o lo que le pasa otra: archivos a la cola y la ventana delante. Si viene del
-/// menú contextual o de «Abrir con», con «En segundo plano» en Configuración y sin la ventana a la vista, se
-/// convierte con el icono junto al reloj y sin enseñar la ventana.
+/// Lo que pide esta ventana al abrirse o lo que le pasa otra: la ventana delante y los archivos a la lista previa
+/// (o a los que esperan, si se está convirtiendo). Nada se convierte sin pulsar «Convertir».
 fn atender(v: &Ventana, pedido: instancia::Pedido) {
-    let en_segundo_plano = pedido.desde_menu
-        && v.get_ajustes().segundo_plano
-        && !pedido.rutas.is_empty()
-        && (!v.window().is_visible() || bandeja::activo());
-    if en_segundo_plano {
-        bandeja::empezar(v);
-    } else {
-        bandeja::terminar();
-        poner_delante(v);
-    }
+    poner_delante(v);
     let subcarpetas = match pedido.subcarpetas {
         None => -1,
         Some(false) => 0,
@@ -243,7 +232,7 @@ fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
                         if let Some(v) = d.upgrade()
                             && v.get_admite_soltar()
                         {
-                            t.convertir(rutas, &v.get_ajustes());
+                            t.anadir(rutas, &v.get_ajustes());
                         }
                     });
                 }
@@ -302,7 +291,7 @@ fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
         let _ = slint::spawn_local(async move {
             if let Some(archivos) = dialogo.pick_files().await {
                 let v = d.unwrap();
-                t.convertir(archivos.iter().map(|a| a.path().to_path_buf()).collect(), &v.get_ajustes());
+                t.anadir(archivos.iter().map(|a| a.path().to_path_buf()).collect(), &v.get_ajustes());
             }
         });
     });
@@ -316,7 +305,7 @@ fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
         let _ = slint::spawn_local(async move {
             if let Some(carpetas) = dialogo.pick_folders().await {
                 let v = d.unwrap();
-                t.convertir(carpetas.iter().map(|a| a.path().to_path_buf()).collect(), &v.get_ajustes());
+                t.anadir(carpetas.iter().map(|a| a.path().to_path_buf()).collect(), &v.get_ajustes());
             }
         });
     });
@@ -351,6 +340,14 @@ fn autoprueba(ventana: &Ventana, carpeta: PathBuf) {
             let _ = png.save(carpeta.join(format!("{:03}-{pantalla}.png", n.get())));
         }
         n.set(n.get() + 1);
+        // La lista previa: se convierte en cuanto está revisada (si no hay nada que convertir, se acaba)
+        if v.get_pantalla() == Pantalla::Lista && v.get_revisando() == 0 {
+            if v.get_convertibles() > 0 {
+                v.invoke_convertir();
+            } else {
+                let _ = slint::quit_event_loop();
+            }
+        }
         if v.get_pantalla() == Pantalla::Resumen {
             let _ = std::fs::write(carpeta.join("resumen.txt"), trabajo::resumen_en_texto(&v));
             let _ = slint::quit_event_loop();

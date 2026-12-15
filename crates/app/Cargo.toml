@@ -34,7 +34,7 @@ aislado = { path = "../aislado" }
 
 # Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles
 [target.'cfg(not(target_os = "android"))'.dependencies]
-slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-030", "system-tray"] }
+slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-030"] }
 # Diálogos de abrir archivos y carpetas del sistema (revisado el 08/12/2026: ver el plan)
 rfd = "0.18"
 # Portapapeles: ya lo usa Slint por dentro (1Password)

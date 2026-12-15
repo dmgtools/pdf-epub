@@ -5,8 +5,8 @@
 #
 # Instala el APK (quitando antes la app, si estaba), le da «Acceso a todos los archivos», copia los dos PDF de prueba
 # (tests/corpus: uno con texto y otro escaneado) a Download/ y los abre con «Abrir con», uno detrás de otro, como
-# desde un gestor de archivos. Cada uno tiene que dar su EPUB (junto al PDF o en Download/pdf-epub/). Deja capturas
-# de la pantalla. Se ejecuta desde la raíz del repositorio.
+# desde un gestor de archivos: cada uno va a la lista previa, donde se convierte con Ctrl+Intro. Cada uno tiene que
+# dar su EPUB (junto al PDF o en Download/pdf-epub/). Deja capturas de la pantalla. Se ejecuta desde la raíz del repositorio.
 set -euo pipefail
 
 APK="$1"
@@ -49,9 +49,11 @@ for n in quijote quijote-escaneado; do
     [ -n "$id" ] || fallo "Android no ha indexado $n.pdf"
     adb shell am start -a android.intent.action.VIEW -t application/pdf -d "content://media/external/file/$id" \
         -n "$PAQUETE/.MainActivity" > /dev/null
+    # Se abre la lista previa: en cuanto está revisado, Ctrl+Intro es «Convertir» (antes no hace nada)
     for i in $(seq 90); do
         [ -n "$(epub "$n")" ] && break
-        [ "$i" = 5 ] && captura "$n-convirtiendo"
+        [ "$i" = 3 ] && captura "$n-lista"
+        adb shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_ENTER
         sleep 2
     done
     [ -n "$(epub "$n")" ] || fallo "no ha aparecido $n.epub"

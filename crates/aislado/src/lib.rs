@@ -65,6 +65,11 @@ impl Taller {
     ) -> Result<Leido, Error> {
         proceso::leer(self, ruta, encargo, progreso, parar)
     }
+
+    /// Analiza el PDF sin convertirlo, en un proceso aislado nuevo (la pantalla previa y `--analizar`).
+    pub fn analizar(&self, ruta: &Path, encargo: &Encargo, parar: &(dyn Fn() -> bool + Sync)) -> Result<nucleo::Diagnostico, Error> {
+        proceso::analizar(self, ruta, encargo, parar)
+    }
 }
 
 /// Lanza el proceso con un PDF y da sus tuberías sin más, para las pruebas del aislamiento: por dónde se lee y por

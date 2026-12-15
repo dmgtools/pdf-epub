@@ -204,10 +204,12 @@ export component PantallaInicio {
     in property <bool> arrastrando;       // hay archivos encima de la ventana
     in property <bool> en_android;
     in property <string> mensaje;         // aviso en la línea de abajo (p. ej., «ningún PDF»)
+    in property <int> convertidos;        // «Ya convertidos»: cuántos desde que se abrió la app
     in property <bool> falta_permiso;     // Android: sin «Acceso a todos los archivos»
     callback elegir_pdf();
     callback elegir_carpeta();
     callback configuracion();
+    callback ver_convertidos();
     callback salir();
     callback actualizar();
     callback descartar_actualizacion();
@@ -366,6 +368,11 @@ export component PantallaInicio {
                 font_size: Estilo.letra_secundaria;
                 color: root.mensaje != "" ? Estilo.error : Estilo.texto_secundario;
                 wrap: word_wrap;
+            }
+            if root.convertidos > 0 : Button {
+                cross_axis_self_alignment: center;
+                text: @tr("Ya convertidos ({0})", root.convertidos);
+                clicked => { root.ver_convertidos(); }
             }
             Button {
                 cross_axis_self_alignment: center;

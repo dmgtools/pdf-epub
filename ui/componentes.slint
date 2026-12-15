@@ -1,6 +1,6 @@
 // Piezas que se repiten en varias pantallas. Toman colores, letra y medidas del estilo del sistema (Estilo).
 
-import { ProgressIndicator } from "std-widgets.slint";
+import { Button, ProgressIndicator } from "std-widgets.slint";
 import { Archivo, EstadoArchivo, Estados, Estilo, Iconos, Textos } from "tema.slint";
 import { BotonIcono, Separador } from "@estilo/estilo.slint";
 
@@ -20,21 +20,30 @@ export component IconoEstado {
     }
 }
 
-/// Un archivo en la lista de «Convirtiendo» o del resumen.
+/// Un archivo en la lista previa, en la de «Convirtiendo», en el resumen o en «Ya convertidos». Los botones propios
+/// de cada lista van dentro (a la derecha).
 export component FilaArchivo {
     in property <Archivo> archivo;
     in property <bool> en_resumen;
+    in property <bool> en_lista;
+    in property <bool> con_carpeta;   // botón «Mostrar en la carpeta» («Ya convertidos»)
+    // Botón con texto de la fila («Contraseña…», «Convertir igualmente»): a la derecha o, en el móvil, debajo del texto
+    in property <string> accion;
     in property <bool> ultima;
     callback abrir();
+    callback carpeta();
+    callback accionar();
 
-    property <string> linea2: Textos.detalle(root.archivo, root.en_resumen);
+    property <string> linea2: root.en_lista ? Textos.detalle_lista(root.archivo) : Textos.detalle(root.archivo, root.en_resumen);
+    property <string> linea3: root.en_lista ? Textos.nota_lista(root.archivo) : "";
     property <bool> se_puede_abrir: root.en_resumen && (root.archivo.estado == EstadoArchivo.convertido
         || root.archivo.estado == EstadoArchivo.ya_existia || root.archivo.estado == EstadoArchivo.revisar_ocr
         || root.archivo.estado == EstadoArchivo.como_imagenes);
 
     min_height: Estilo.estado_en_circulo ? 72px : 60px;
     accessible_role: list_item;
-    accessible_label: root.archivo.nombre + ". " + Estados.nombre(root.archivo.estado) + ". " + root.linea2;
+    accessible_label: root.archivo.nombre + ". " + Estados.nombre(root.archivo.estado) + ". " + root.linea2
+        + (root.linea3 != "" ? ". " + root.linea3 : "");
 
     VerticalLayout {
         HorizontalLayout {
@@ -65,18 +74,45 @@ export component FilaArchivo {
                         ? Estilo.error : Estilo.texto_secundario;
                     overflow: elide;
                 }
+                if root.linea3 != "" : Text {
+                    text: root.linea3;
+                    font_size: Estilo.letra_secundaria;
+                    color: Estilo.texto_secundario;
+                    wrap: word_wrap;
+                }
+                if root.accion != "" && Estilo.compacto : HorizontalLayout {
+                    padding_top: 6px;
+                    alignment: start;
+                    Button {
+                        text: root.accion;
+                        clicked => { root.accionar(); }
+                    }
+                }
                 if root.archivo.estado == EstadoArchivo.convirtiendo && root.archivo.paginas > 0 : HorizontalLayout {
                     padding_top: 4px;
                     padding_right: 8px;
                     ProgressIndicator { progress: root.archivo.pagina / root.archivo.paginas; }
                 }
             }
+            if root.accion != "" && !Estilo.compacto : Button {
+                cross_axis_self_alignment: center;
+                text: root.accion;
+                clicked => { root.accionar(); }
+            }
+            @children
             if root.se_puede_abrir : BotonIcono {
                 cross_axis_self_alignment: center;
                 icono: Iconos.abrir;
                 etiqueta: @tr("Abrir el EPUB");
                 ayuda: Textos.ayuda_abrir_epub;
                 clicked => { root.abrir(); }
+            }
+            if root.con_carpeta : BotonIcono {
+                cross_axis_self_alignment: center;
+                icono: Iconos.carpeta_abierta;
+                etiqueta: @tr("Mostrar en la carpeta");
+                ayuda: @tr("Abrir la carpeta del EPUB");
+                clicked => { root.carpeta(); }
             }
         }
         if !root.ultima : Separador { }

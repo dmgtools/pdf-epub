@@ -1,6 +1,6 @@
 # Pruebas rápidas en cada push y pull request: clippy, las pruebas de Rust y la conversión de los PDF de prueba
-# (tests/corpus: uno con texto y otro escaneado, con OCR), con EPUBCheck. Los paquetes y sus pruebas en cada
-# sistema van en compilar.yml (a mano o con una etiqueta vX.Y.Z).
+# (tests/corpus: uno con texto, otro escaneado, con OCR, y otro con contraseña), con EPUBCheck. Los paquetes y sus
+# pruebas en cada sistema van en compilar.yml (a mano o con una etiqueta vX.Y.Z).
 name: Pruebas
 
 on:
@@ -46,17 +46,20 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Pruebas de Rust
-        run: cargo test --locked --workspace
+        run: |
+          # PDFium y el OCR: los usa la prueba de la lista de la app (tests/lista.rs)
+          herramientas/recursos.sh linux-x64
+          cargo test --locked --workspace
 
       - name: Convertir los PDF de prueba y validarlos con EPUBCheck
         run: |
-          herramientas/recursos.sh linux-x64
           cargo build --locked --release -p pdf-epub
           cp recursos/linux-x64/libpdfium.so target/release/
           rm -rf target/release/ocr && cp -r recursos/linux-x64/ocr target/release/
           salida="$RUNNER_TEMP/epub"
           mkdir -p "$salida"
           cp tests/corpus/*.pdf "$salida/"
-          target/release/pdf-epub "$salida"
-          ls "$salida"/quijote.epub "$salida"/quijote-escaneado.epub
+          # El protegido, con su contraseña inventada (--clave la lee de la entrada estándar)
+          echo inventada | target/release/pdf-epub --clave "$salida"
+          ls "$salida"/quijote.epub "$salida"/quijote-escaneado.epub "$salida"/quijote-protegido.epub
           herramientas/validar-epub.sh "$salida"

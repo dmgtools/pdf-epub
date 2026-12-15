@@ -18,25 +18,17 @@ msgstr "Cancelled"
 msgid "Terminado"
 msgstr "Finished"
 
-#: ui/bandeja.slint
-msgid "Convirtiendo {0} de {1}…"
-msgstr "Converting {0} of {1}…"
-
-#: ui/bandeja.slint
-msgid "Ver el resumen"
-msgstr "See the summary"
-
-#: ui/bandeja.slint
-msgid "Mostrar la ventana"
-msgstr "Show the window"
-
-#: ui/bandeja.slint
-msgid "Cancelar"
-msgstr "Cancel"
-
 #: ui/componentes.slint
 msgid "Abrir el EPUB"
 msgstr "Open the EPUB"
+
+#: ui/componentes.slint
+msgid "Mostrar en la carpeta"
+msgstr "Show in folder"
+
+#: ui/componentes.slint
+msgid "Abrir la carpeta del EPUB"
+msgstr "Open the EPUB's folder"
 
 #: ui/componentes.slint
 msgid "Volver a mostrar todos los archivos"
@@ -299,22 +291,6 @@ msgid "Al pulsar con el botón derecho en un PDF o una carpeta"
 msgstr "When you right-click a PDF or a folder"
 
 #: ui/pantallas/configuracion.slint
-msgid "Al usar «pdf->epub» desde fuera de la app"
-msgstr "When using “pdf->epub” from outside the app"
-
-#: ui/pantallas/configuracion.slint
-msgid "Con «Abrir con» o «Compartir»"
-msgstr "With “Open with” or “Share”"
-
-#: ui/pantallas/configuracion.slint
-msgid "Con el menú contextual o «Abrir con»"
-msgstr "With the context menu or “Open with”"
-
-#: ui/pantallas/configuracion.slint
-msgid "En segundo plano"
-msgstr "In the background"
-
-#: ui/pantallas/configuracion.slint
 msgid "Aplicación"
 msgstr "Application"
 
@@ -398,6 +374,14 @@ msgstr "License, libraries and credits"
 msgid "Ver"
 msgstr "View"
 
+#: ui/pantallas/convertidos.slint
+msgid "Ya convertidos"
+msgstr "Already converted"
+
+#: ui/pantallas/convertidos.slint
+msgid "Lo convertido desde que se abrió la app. Al cerrarla, esta lista se borra."
+msgstr "What has been converted since the app was opened. This list is cleared when you close it."
+
 #: ui/pantallas/convirtiendo.slint
 msgid "Convirtiendo"
 msgstr "Converting"
@@ -415,12 +399,22 @@ msgid "Archivo {0} de {1}"
 msgstr "File {0} of {1}"
 
 #: ui/pantallas/convirtiendo.slint
-msgid "Si compartes más PDF con la app, se añaden a la cola."
-msgstr "If you share more PDFs with the app, they are added to the queue."
+msgid "{n} PDF espera a que termine esta conversión."
+msgid_plural "{n} PDF esperan a que termine esta conversión."
+msgstr[0] "{n} PDF is waiting for this conversion to finish."
+msgstr[1] "{n} PDFs are waiting for this conversion to finish."
 
 #: ui/pantallas/convirtiendo.slint
-msgid "Si sueltas más PDF, se añaden a la cola."
-msgstr "If you drop more PDFs, they are added to the queue."
+msgid "Si compartes más PDF con la app, esperan a que termine esta conversión."
+msgstr "If you share more PDFs with the app, they wait for this conversion to finish."
+
+#: ui/pantallas/convirtiendo.slint
+msgid "Si sueltas más PDF, esperan a que termine esta conversión."
+msgstr "If you drop more PDFs, they wait for this conversion to finish."
+
+#: ui/pantallas/convirtiendo.slint
+msgid "Cancelar"
+msgstr "Cancel"
 
 #: ui/pantallas/inicio.slint
 msgid "Novedades"
@@ -515,12 +509,90 @@ msgid "Elegir carpeta…"
 msgstr "Choose folder…"
 
 #: ui/pantallas/inicio.slint
+msgid "Ya convertidos ({0})"
+msgstr "Already converted ({0})"
+
+#: ui/pantallas/inicio.slint
 msgid "Cambiar"
 msgstr "Change"
 
+#: ui/pantallas/lista.slint
+msgid "Contraseña"
+msgstr "Password"
+
+#: ui/pantallas/lista.slint
+msgid "Contraseña de «{0}»"
+msgstr "Password for “{0}”"
+
+#: ui/pantallas/lista.slint
+msgid "Se usa solo para leer este PDF: el EPUB sale sin contraseña y no se guarda en ningún sitio."
+msgstr "It is only used to read this PDF: the EPUB has no password and it is not saved anywhere."
+
+#: ui/pantallas/lista.slint
+msgid "Probar también en los demás PDF protegidos"
+msgstr "Also try it on the other protected PDFs"
+
+#: ui/pantallas/lista.slint
+msgid "Aceptar"
+msgstr "OK"
+
+#: ui/pantallas/lista.slint
+msgid "Revisando…"
+msgstr "Checking…"
+
+#: ui/pantallas/lista.slint
+msgid "Convertir {0}"
+msgstr "Convert {0}"
+
+#: ui/pantallas/lista.slint
+msgid "Convertir"
+msgstr "Convert"
+
+#: ui/pantallas/lista.slint
+msgid "{n} PDF para convertir"
+msgid_plural "{n} PDF para convertir"
+msgstr[0] "{n} PDF to convert"
+msgstr[1] "{n} PDFs to convert"
+
+#: ui/pantallas/lista.slint
+msgid "Contraseña…"
+msgstr "Password…"
+
+#: ui/pantallas/lista.slint
+msgid "Convertir igualmente"
+msgstr "Convert anyway"
+
+#: ui/pantallas/lista.slint
+msgid "Quitar «{0}»"
+msgstr "Remove “{0}”"
+
+#: ui/pantallas/lista.slint
+msgid "Quitar de la lista"
+msgstr "Remove from the list"
+
+#: ui/pantallas/lista.slint
+msgid "Suelta para añadirlos"
+msgstr "Drop to add them"
+
+#: ui/pantallas/lista.slint
+msgid "Añadir PDF…"
+msgstr "Add PDF…"
+
+#: ui/pantallas/lista.slint
+msgid "Añadir carpeta…"
+msgstr "Add folder…"
+
 #: ui/pantallas/resumen.slint
-msgid "Abrir carpeta con el resultado"
-msgstr "Open the folder with the result"
+msgid "Abrir carpeta"
+msgstr "Open folder"
+
+#: ui/pantallas/resumen.slint
+msgid "Abrir la carpeta donde se han guardado los EPUB"
+msgstr "Open the folder where the EPUBs were saved"
+
+#: ui/pantallas/resumen.slint
+msgid "Seguir con los que esperan ({0})"
+msgstr "Continue with the waiting ones ({0})"
 
 #: ui/pantallas/resumen.slint
 msgid "Inicio"
@@ -533,14 +605,6 @@ msgstr "Copy summary"
 #: ui/pantallas/resumen.slint
 msgid "Copiar al portapapeles la lista de archivos con su resultado"
 msgstr "Copy the list of files and their results to the clipboard"
-
-#: ui/pantallas/resumen.slint
-msgid "Abrir carpeta"
-msgstr "Open folder"
-
-#: ui/pantallas/resumen.slint
-msgid "Abrir la carpeta donde se han guardado los EPUB"
-msgstr "Open the folder where the EPUBs were saved"
 
 #: ui/pantallas/resumen.slint
 msgid "Abrir EPUB"
@@ -569,6 +633,26 @@ msgstr "As images"
 #: ui/tema.slint
 msgid "Protegido"
 msgstr "Protected"
+
+#: ui/tema.slint
+msgid "Revisando"
+msgstr "Checking"
+
+#: ui/tema.slint
+msgid "Con texto"
+msgstr "With text"
+
+#: ui/tema.slint
+msgid "Escaneado"
+msgstr "Scanned"
+
+#: ui/tema.slint
+msgid "Con páginas escaneadas"
+msgstr "With scanned pages"
+
+#: ui/tema.slint
+msgid "Supera un límite"
+msgstr "Over a limit"
 
 #: ui/tema.slint
 msgid "Error"
@@ -705,6 +789,10 @@ msgstr[0] "Couldn't read {n} file."
 msgstr[1] "Couldn't read {n} files."
 
 #: ui/tema.slint
+msgid "Convirtiendo {0} de {1}…"
+msgstr "Converting {0} of {1}…"
+
+#: ui/tema.slint
 msgid "Buscando actualizaciones…"
 msgstr "Checking for updates…"
 
@@ -811,6 +899,98 @@ msgstr[1] "{n} images"
 #: ui/tema.slint
 msgid "{0} con OCR"
 msgstr "{0} with OCR"
+
+#: ui/tema.slint
+msgid "castellano"
+msgstr "Spanish"
+
+#: ui/tema.slint
+msgid "catalán"
+msgstr "Catalan"
+
+#: ui/tema.slint
+msgid "inglés"
+msgstr "English"
+
+#: ui/tema.slint
+msgid "idioma sin detectar"
+msgstr "language not detected"
+
+#: ui/tema.slint
+msgid "La contraseña no es la de este PDF"
+msgstr "That is not this PDF's password"
+
+#: ui/tema.slint
+msgid "Pide contraseña para abrirse"
+msgstr "Asks for a password to open"
+
+#: ui/tema.slint
+msgid "Ya tiene su EPUB: se deja como está"
+msgstr "Already has its EPUB: left as it is"
+
+#: ui/tema.slint
+msgid "{0}: supera el límite de {1}"
+msgstr "{0}: over the limit of {1}"
+
+#: ui/tema.slint
+msgid "{0}: supera el límite de {1} MB"
+msgstr "{0}: over the limit of {1} MB"
+
+#: ui/tema.slint
+msgid "Cada página como imagen (cómic, revista…)"
+msgstr "Each page as an image (comic, magazine…)"
+
+#: ui/tema.slint
+msgid "Con OCR"
+msgstr "With OCR"
+
+#: ui/tema.slint
+msgid "Sin OCR: las páginas van como imagen"
+msgstr "Without OCR: the pages go as images"
+
+#: ui/tema.slint
+msgid "{n} escaneada, con OCR"
+msgid_plural "{n} escaneadas, con OCR"
+msgstr[0] "{n} scanned, with OCR"
+msgstr[1] "{n} scanned, with OCR"
+
+#: ui/tema.slint
+msgid "{n} escaneada, como imagen"
+msgid_plural "{n} escaneadas, como imagen"
+msgstr[0] "{n} scanned, as an image"
+msgstr[1] "{n} scanned, as images"
+
+#: ui/tema.slint
+msgid "Con contraseña: el EPUB sale sin ella"
+msgstr "Password-protected: the EPUB has no password"
+
+#: ui/tema.slint
+msgid "Ya tiene su EPUB: se sustituirá"
+msgstr "Already has its EPUB: it will be replaced"
+
+#: ui/tema.slint
+msgid "Ya tiene su EPUB: se creará «{0}»"
+msgstr "Already has its EPUB: “{0}” will be created"
+
+#: ui/tema.slint
+msgid "Firmado digitalmente: el EPUB no lleva la firma"
+msgstr "Digitally signed: the EPUB does not carry the signature"
+
+#: ui/tema.slint
+msgid "Lleva JavaScript o adjuntos: ni se ejecutan ni pasan al EPUB"
+msgstr "Contains JavaScript or attachments: they are neither run nor copied to the EPUB"
+
+#: ui/tema.slint
+msgid "{0} EPUB guardados en {1} carpetas"
+msgstr "{0} EPUBs saved in {1} folders"
+
+#: ui/tema.slint
+msgid "1 EPUB guardado en «{0}»"
+msgstr "1 EPUB saved in “{0}”"
+
+#: ui/tema.slint
+msgid "{0} EPUB guardados en «{1}»"
+msgstr "{0} EPUBs saved in “{1}”"
 
 #: ui/tema.slint
 msgid "{n} PDF convertido"

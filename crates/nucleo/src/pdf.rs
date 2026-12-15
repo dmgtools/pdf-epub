@@ -365,7 +365,11 @@ pub fn enlazar_pdfium(ruta: &Path) -> Result<Pdfium, Error> {
 /// archivos). PDFium lo lee por partes, cada vez que lo abre con su propia posición: se abre las veces que haga falta,
 /// también a la vez, y un PDF enorme no se carga entero en la memoria.
 #[derive(Clone)]
-pub struct Fuente(std::sync::Arc<std::fs::File>);
+pub struct Fuente {
+    archivo: std::sync::Arc<std::fs::File>,
+    /// La contraseña para abrirlo, si la pide. Nunca se guarda ni se escribe en ningún sitio.
+    clave: Option<String>,
+}
 
 impl Fuente {
     pub fn abrir(ruta: &Path) -> Result<Fuente, Error> {
@@ -373,12 +377,43 @@ impl Fuente {
     }
 
     pub fn de_archivo(archivo: std::fs::File) -> Fuente {
-        Fuente(std::sync::Arc::new(archivo))
+        Fuente { archivo: std::sync::Arc::new(archivo), clave: None }
+    }
+
+    pub fn con_clave(self, clave: Option<String>) -> Fuente {
+        Fuente { clave, ..self }
     }
 
     fn lector(&self) -> Result<Lector, Error> {
-        let largo = self.0.metadata().map_err(|e| Error::Lectura(e.to_string()))?.len();
-        Ok(Lector { archivo: self.0.clone(), posicion: 0, largo })
+        let largo = self.archivo.metadata().map_err(|e| Error::Lectura(e.to_string()))?.len();
+        Ok(Lector { archivo: self.archivo.clone(), posicion: 0, largo })
+    }
+
+    /// Cuáles de estas marcas aparecen en los bytes del archivo. Lo lee entero, a trozos, una sola vez.
+    pub fn marcas(&self, marcas: &[&[u8]]) -> Vec<bool> {
+        use std::io::Read;
+        let mut vistas = vec![false; marcas.len()];
+        let Ok(mut lector) = self.lector() else { return vistas };
+        let solape = marcas.iter().map(|m| m.len()).max().unwrap_or(0);
+        let mut trozo = vec![0u8; (1 << 20) + solape];
+        let mut guardado = 0;
+        loop {
+            let n = match lector.read(&mut trozo[guardado..]) {
+                Ok(0) | Err(_) => return vistas,
+                Ok(n) => n,
+            };
+            let visto = &trozo[..guardado + n];
+            for (m, v) in marcas.iter().zip(vistas.iter_mut()) {
+                *v = *v || visto.windows(m.len()).any(|x| x == *m);
+            }
+            if vistas.iter().all(|v| *v) {
+                return vistas;
+            }
+            // Lo último, por si una marca queda partida entre dos trozos
+            guardado = solape.min(visto.len());
+            let largo = visto.len();
+            trozo.copy_within(largo - guardado..largo, 0);
+        }
     }
 }
 
@@ -413,11 +448,84 @@ impl std::io::Seek for Lector {
 }
 
 /// Abre el PDF con PDFium (un PDF con contraseña de apertura da `Error::Protegido`).
-fn abrir<'a>(pdfium: &'a Pdfium, pdf: &Fuente) -> Result<PdfDocument<'a>, Error> {
-    pdfium.load_pdf_from_reader(pdf.lector()?, None).map_err(|e| match e {
-        PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => Error::Protegido,
-        _ => Error::PdfDanado(format!("{e:?}")),
-    })
+pub(crate) fn abrir<'a>(pdfium: &'a Pdfium, pdf: &Fuente) -> Result<PdfDocument<'a>, Error> {
+    abrir_y_decir(pdfium, pdf).map(|(doc, _)| doc)
+}
+
+/// Abre el PDF y dice si ha hecho falta la contraseña. Primero sin ella: la contraseña solo se usa con los que la
+/// piden (si se diera a uno que solo tiene restricciones, PDFium no lo abriría).
+fn abrir_y_decir<'a>(pdfium: &'a Pdfium, pdf: &Fuente) -> Result<(PdfDocument<'a>, bool), Error> {
+    let es_de_clave = |e: &PdfiumError| matches!(e, PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError));
+    match pdfium.load_pdf_from_reader(pdf.lector()?, None) {
+        Ok(doc) => Ok((doc, false)),
+        Err(e) if es_de_clave(&e) => match pdf.clave.as_deref() {
+            None => Err(Error::Protegido),
+            Some(clave) => match pdfium.load_pdf_from_reader(pdf.lector()?, Some(clave)) {
+                Ok(doc) => Ok((doc, true)),
+                Err(e) if es_de_clave(&e) => Err(Error::ClaveIncorrecta),
+                Err(e) => Err(Error::PdfDanado(format!("{e:?}"))),
+            },
+        },
+        Err(e) => Err(Error::PdfDanado(format!("{e:?}"))),
+    }
+}
+
+/// De qué está hecha una página.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoPagina {
+    ConTexto,
+    /// Cubierta de imágenes y casi sin letras.
+    Escaneada,
+    Vacia,
+}
+
+/// Con menos letras que estas, una página cubierta de imágenes es un escaneo (aunque lleve un sello o un número).
+const LETRAS_MINIMAS: usize = 20;
+
+/// Cómo es cada página y una muestra de su texto para el idioma.
+pub fn tipos_de_pagina(pdfium: &Pdfium, pdf: &Fuente) -> Result<Paginas, Error> {
+    let (doc, con_clave) = abrir_y_decir(pdfium, pdf)?;
+    let paginas = doc.pages();
+    let total = paginas.len() as usize;
+    let mut tipos = Vec::with_capacity(total);
+    let mut muestra = String::new();
+    for (i, p) in paginas.iter().enumerate() {
+        let texto = p.text().map(|t| t.all()).unwrap_or_default();
+        let letras = texto.chars().filter(|c| c.is_alphanumeric()).count();
+        let area = p.width().value * p.height().value;
+        // Un escaneo puede venir cortado en tiras: se suman todas
+        let imagenes: f32 = p
+            .objects()
+            .iter()
+            .filter(|o| o.object_type() == PdfPageObjectType::Image)
+            .filter_map(|o| o.bounds().ok())
+            .map(|b| b.width().value * b.height().value)
+            .sum();
+        tipos.push(if letras < LETRAS_MINIMAS && imagenes > area * 0.5 {
+            TipoPagina::Escaneada
+        } else if letras > 0 {
+            TipoPagina::ConTexto
+        } else {
+            TipoPagina::Vacia
+        });
+        // Para el idioma, como la conversión: desde un poco más allá del principio
+        if i >= total / 10 && muestra.len() < 6000 {
+            muestra.push_str(&texto);
+            muestra.push(' ');
+        }
+    }
+    Ok(Paginas { tipos, muestra, firmado: !doc.signatures().is_empty(), adjuntos: !doc.attachments().is_empty(), con_clave })
+}
+
+/// Lo que dice `tipos_de_pagina`.
+pub struct Paginas {
+    pub tipos: Vec<TipoPagina>,
+    /// Texto para detectar el idioma.
+    pub muestra: String,
+    pub firmado: bool,
+    pub adjuntos: bool,
+    /// Se ha abierto con la contraseña.
+    pub con_clave: bool,
 }
 
 /// Número de páginas del PDF (para el límite de páginas, antes de leerlo).
