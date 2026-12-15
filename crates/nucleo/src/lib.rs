@@ -14,6 +14,7 @@ pub mod pdf;
 
 pub use epub::Estilo;
 pub use pdfium_render::prelude::Pdfium;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -22,7 +23,7 @@ use std::time::{Duration, Instant};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Idiomas que la app sabe tratar, tanto en la interfaz como en los libros.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Idioma {
     Castellano,
     Catalan,
@@ -40,7 +41,7 @@ impl Idioma {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Error {
     /// No se encuentra la biblioteca PDFium.
     SinPdfium,
@@ -56,10 +57,14 @@ pub enum Error {
     Ocr(String),
     /// El PDF supera uno de los límites de la configuración.
     Limite(Limite),
+    /// El proceso aislado que lo leía se ha cerrado antes de terminar: un fallo, la memoria o un PDF malicioso.
+    Detenido,
+    /// No se ha podido crear el proceso aislado: sin él, el PDF no se abre.
+    SinAislar,
 }
 
 /// Qué límite supera un PDF.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Limite {
     Tamano,
     Paginas,
@@ -80,6 +85,8 @@ impl std::fmt::Display for Error {
             Error::Limite(Limite::Tamano) => write!(f, "el PDF supera el límite de tamaño"),
             Error::Limite(Limite::Paginas) => write!(f, "el PDF supera el límite de páginas"),
             Error::Limite(Limite::Tiempo) => write!(f, "la conversión supera el límite de tiempo"),
+            Error::Detenido => write!(f, "el proceso que leía el PDF se ha cerrado antes de terminar"),
+            Error::SinAislar => write!(f, "no se ha podido crear el proceso aislado en el que se abren los PDF"),
         }
     }
 }
@@ -87,7 +94,7 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 /// Cómo se convierte el libro.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Modo {
     /// Texto adaptable si el PDF tiene texto; páginas como imagen si casi no tiene (cómic, escaneado).
     Automatico,
@@ -112,7 +119,7 @@ pub enum SiExiste {
 /// Límites de cada PDF, para que uno enorme o hecho a propósito no se quede con el ordenador: el tamaño del
 /// archivo y las páginas se miran antes de leerlo; el tiempo, entre página y página (una sola página que no acaba
 /// nunca no se puede cortar sin aislar PDFium en otro proceso).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limites {
     pub bytes: Option<u64>,
     pub paginas: Option<usize>,
@@ -250,6 +257,12 @@ fn hilos_ocr() -> usize {
     reparto_ocr().0
 }
 
+/// Motores de OCR que leen a la vez en este equipo. Cada uno usa hasta 1 GB: de esto sale el límite de memoria del
+/// proceso aislado.
+pub fn motores_ocr() -> usize {
+    hilos_ocr()
+}
+
 #[cfg(not(feature = "ocr"))]
 fn hilos_ocr() -> usize {
     1
@@ -342,7 +355,7 @@ fn identificador(ruta: &Path) -> String {
 }
 
 /// Título y autor: los metadatos del PDF si parecen buenos; si no, el nombre del archivo.
-fn titulo_y_autor(doc: &pdf::Documento, ruta: &Path) -> (String, Option<String>) {
+fn titulo_y_autor(doc: &pdf::Documento, nombre: &str) -> (String, Option<String>) {
     let malo = |t: &str| {
         let l = t.to_lowercase();
         t.chars().count() < 2
@@ -356,8 +369,7 @@ fn titulo_y_autor(doc: &pdf::Documento, ruta: &Path) -> (String, Option<String>)
             || l == "documento"
             || l == "document"
     };
-    let nombre = ruta.file_stem().map(|s| s.to_string_lossy().trim().to_string()).unwrap_or_default();
-    let titulo = doc.titulo.clone().filter(|t| !malo(t)).unwrap_or(nombre);
+    let titulo = doc.titulo.clone().filter(|t| !malo(t)).unwrap_or_else(|| nombre.to_string());
     let autor = doc.autor.clone().filter(|a| {
         let l = a.to_lowercase();
         !malo(a) && !["user", "usuario", "admin", "administrator", "administrador", "unknown", "owner", "pc"].contains(&l.as_str())
@@ -365,7 +377,62 @@ fn titulo_y_autor(doc: &pdf::Documento, ruta: &Path) -> (String, Option<String>)
     (titulo, autor)
 }
 
-/// Convierte un PDF en su EPUB, en la misma carpeta y con el mismo nombre. Nunca pregunta nada.
+/// Lo que necesita quien lee el PDF (el proceso aislado): las opciones de lectura y lo que él no puede mirar, porque
+/// no tiene acceso a los archivos.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Encargo {
+    pub modo: Modo,
+    pub idioma: Option<Idioma>,
+    pub imagenes: bool,
+    pub lado_imagen: u32,
+    pub calidad_jpeg: u8,
+    pub portada: bool,
+    pub quitar_cabeceras: bool,
+    pub ocr: bool,
+    pub ocr_todas: bool,
+    pub carpeta_ocr: Option<PathBuf>,
+    /// Límite de páginas: se mira al abrirlo.
+    pub max_paginas: Option<usize>,
+    /// Nombre del archivo, sin la extensión: es el título si el PDF no trae uno bueno.
+    pub nombre: String,
+    pub identificador: String,
+}
+
+impl Encargo {
+    pub fn nuevo(ruta: &Path, op: &Opciones) -> Encargo {
+        Encargo {
+            modo: op.modo,
+            idioma: op.idioma,
+            imagenes: op.imagenes,
+            lado_imagen: op.lado_imagen,
+            calidad_jpeg: op.calidad_jpeg,
+            portada: op.portada,
+            quitar_cabeceras: op.quitar_cabeceras,
+            ocr: op.ocr,
+            ocr_todas: op.ocr_todas,
+            carpeta_ocr: op.carpeta_ocr.clone(),
+            max_paginas: op.limites.paginas,
+            nombre: ruta.file_stem().map(|s| s.to_string_lossy().trim().to_string()).unwrap_or_default(),
+            identificador: identificador(ruta),
+        }
+    }
+}
+
+/// El libro que sale de leer el PDF, todavía sin escribir.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum Leido {
+    /// Texto adaptable, con las páginas que han pasado por el OCR y su confianza media.
+    Texto { libro: libro::Libro, paginas_ocr: usize, confianza_ocr: Option<f32> },
+    /// Páginas como imagen.
+    Fijo(fijo::LibroFijo),
+}
+
+/// Quien lee el PDF: recibe su ruta y el encargo, cuenta por dónde va y para en cuanto se le dice. La app y la orden
+/// de terminal lo hacen en el proceso aislado; [`convertir`], aquí mismo.
+pub type Lector<'a> = dyn FnMut(&Path, &Encargo, &mut dyn FnMut(Evento), &(dyn Fn() -> bool + Sync)) -> Result<Leido, Error> + 'a;
+
+/// Convierte un PDF en su EPUB, en la misma carpeta y con el mismo nombre, leyéndolo en este mismo proceso. Nunca
+/// pregunta nada.
 pub fn convertir(
     pdfium: &Pdfium,
     ruta: &Path,
@@ -373,12 +440,25 @@ pub fn convertir(
     progreso: &mut dyn FnMut(Evento),
     cancelado: &AtomicBool,
 ) -> Estado {
+    convertir_con(ruta, op, progreso, cancelado, &mut |ruta, encargo, progreso, parar| {
+        leer_libro(pdfium, &pdf::Fuente::abrir(ruta)?, encargo, progreso, parar)
+    })
+}
+
+/// Convierte un PDF en su EPUB: `leer` lee el PDF y aquí se escribe el EPUB.
+pub fn convertir_con(
+    ruta: &Path,
+    op: &Opciones,
+    progreso: &mut dyn FnMut(Evento),
+    cancelado: &AtomicBool,
+    leer: &mut Lector,
+) -> Estado {
     let inicio = Instant::now();
-    // Pasado el límite de tiempo, se para como si se hubiera cancelado (entre página y página)
+    // Pasado el límite de tiempo, se para como si se hubiera cancelado
     let plazo = op.limites.tiempo.map(|t| inicio + t);
     let fuera_de_plazo = || plazo.is_some_and(|p| Instant::now() >= p);
     let parar = || cancelado.load(Ordering::Relaxed) || fuera_de_plazo();
-    match convertir_hasta(pdfium, ruta, op, progreso, &parar, inicio) {
+    match convertir_hasta(ruta, op, progreso, &parar, inicio, leer) {
         Estado::Fallo(Error::Cancelado) if !cancelado.load(Ordering::Relaxed) && fuera_de_plazo() => {
             Estado::Fallo(Error::Limite(Limite::Tiempo))
         }
@@ -386,14 +466,14 @@ pub fn convertir(
     }
 }
 
-/// `convertir`, parando en cuanto `parar` diga que sí (cancelado o fuera de plazo).
+/// `convertir_con`, parando en cuanto `parar` diga que sí (cancelado o fuera de plazo).
 fn convertir_hasta(
-    pdfium: &Pdfium,
     ruta: &Path,
     op: &Opciones,
     progreso: &mut dyn FnMut(Evento),
     parar: &(dyn Fn() -> bool + Sync),
     inicio: Instant,
+    leer: &mut Lector,
 ) -> Estado {
     let mut destino = ruta_epub(ruta);
     match es_pdf(ruta) {
@@ -418,7 +498,7 @@ fn convertir_hasta(
     if op.simulacion {
         return Estado::Simulado { destino };
     }
-    // Límites de tamaño y de páginas, antes de leerlo
+    // Límite de tamaño, antes de leerlo (el de páginas lo mira quien lo lee)
     if let Some(max) = op.limites.bytes {
         match std::fs::metadata(ruta) {
             Ok(m) if m.len() > max => return Estado::Fallo(Error::Limite(Limite::Tamano)),
@@ -426,60 +506,114 @@ fn convertir_hasta(
             Err(e) => return Estado::Fallo(Error::Lectura(e.to_string())),
         }
     }
-    if let Some(max) = op.limites.paginas {
-        match pdf::contar_paginas(pdfium, ruta) {
-            Ok(n) if n > max => return Estado::Fallo(Error::Limite(Limite::Paginas)),
-            Ok(_) => {}
-            Err(e) => return Estado::Fallo(e),
+    let leido = match leer(ruta, &Encargo::nuevo(ruta, op), progreso, parar) {
+        Ok(l) => l,
+        Err(e) => return Estado::Fallo(e),
+    };
+    match leido {
+        Leido::Texto { libro, paginas_ocr, confianza_ocr } => {
+            if parar() {
+                return Estado::Fallo(Error::Cancelado);
+            }
+            progreso(Evento::Escribiendo);
+            let bytes = match escribir_seguro(&destino, parar, |p| epub::escribir(&libro, p, op.estilo, op.notas_emergentes)) {
+                Ok(b) => b,
+                Err(e) => return Estado::Fallo(e),
+            };
+            Estado::Convertido {
+                destino,
+                detalles: Detalles {
+                    paginas: libro.paginas_pdf,
+                    capitulos: libro.capitulos.len(),
+                    imagenes: libro.imagenes.len(),
+                    idioma: Some(libro.idioma.codigo()),
+                    fijo: false,
+                    bytes,
+                    segundos: inicio.elapsed().as_secs_f32(),
+                    paginas_ocr,
+                    confianza_ocr,
+                },
+            }
         }
+        Leido::Fijo(libro) => match escribir_seguro(&destino, parar, |p| fijo::escribir(&libro, p)) {
+            Ok(bytes) => Estado::Convertido {
+                destino,
+                detalles: Detalles {
+                    paginas: libro.paginas.len(),
+                    capitulos: 0,
+                    imagenes: libro.paginas.len(),
+                    idioma: Some(libro.idioma.codigo()),
+                    fijo: true,
+                    bytes,
+                    segundos: inicio.elapsed().as_secs_f32(),
+                    paginas_ocr: 0,
+                    confianza_ocr: None,
+                },
+            },
+            Err(e) => Estado::Fallo(e),
+        },
+    }
+}
+
+/// Lee el PDF y monta el libro, sin escribir nada: es lo único que usa PDFium y el OCR, y lo que hace el proceso
+/// aislado.
+pub fn leer_libro(
+    pdfium: &Pdfium,
+    pdf: &pdf::Fuente,
+    encargo: &Encargo,
+    progreso: &mut dyn FnMut(Evento),
+    parar: &(dyn Fn() -> bool + Sync),
+) -> Result<Leido, Error> {
+    if let Some(max) = encargo.max_paginas
+        && pdf::contar_paginas(pdfium, pdf)? > max
+    {
+        return Err(Error::Limite(Limite::Paginas));
     }
 
-    let carpeta_ocr = op.carpeta_ocr.clone();
+    let carpeta_ocr = encargo.carpeta_ocr.clone();
     let leer_ocr = |img: &image::RgbImage| leer_con_ocr(carpeta_ocr.as_deref(), img);
-    let lector_ocr = pdf::LectorOcr { leer: &leer_ocr, hilos: hilos_ocr(), todas: op.ocr_todas };
+    let lector_ocr = pdf::LectorOcr { leer: &leer_ocr, hilos: hilos_ocr(), todas: encargo.ocr_todas };
     let depurar = std::env::var_os("PDF_EPUB_DEPURAR").is_some();
-    let fijo = match op.modo {
+    let fijo = match encargo.modo {
         Modo::Texto => false,
         Modo::Paginas => true,
-        Modo::Automatico => match pdf::texto_por_pagina(pdfium, ruta) {
-            Ok(t) if t >= TEXTO_MINIMO_POR_PAGINA => false,
-            // Casi sin texto: libro escaneado (con OCR) o cómic (páginas como imagen)
-            Ok(t) => {
-                let muestra = if op.ocr { pdf::muestra_ocr(pdfium, ruta, lector_ocr) } else { Err(Error::Ocr(String::new())) };
+        Modo::Automatico => {
+            let t = pdf::texto_por_pagina(pdfium, pdf)?;
+            if t >= TEXTO_MINIMO_POR_PAGINA {
+                false
+            } else {
+                // Casi sin texto: libro escaneado (con OCR) o cómic (páginas como imagen)
+                let muestra = if encargo.ocr { pdf::muestra_ocr(pdfium, pdf, lector_ocr) } else { Err(Error::Ocr(String::new())) };
                 if depurar {
-                    eprintln!("{t:.0} caracteres por página; muestra del OCR: {muestra:?}: {}", ruta.display());
+                    eprintln!("{t:.0} caracteres por página; muestra del OCR: {muestra:?}");
                 }
                 match muestra {
                     Ok((letras, confianza)) => letras < LETRAS_LIBRO_ESCANEADO || confianza < 0.6,
                     Err(Error::Ocr(_)) => true,
-                    Err(e) => return Estado::Fallo(e),
+                    Err(e) => return Err(e),
                 }
             }
-            Err(e) => return Estado::Fallo(e),
-        },
+        }
     };
     if fijo {
-        return convertir_fijo(pdfium, ruta, &destino, op, progreso, parar, inicio);
+        return leer_fijo(pdfium, pdf, encargo, progreso, parar);
     }
 
     let img = pdf::OpcionesImagen {
-        incluir: op.imagenes,
-        lado_max: op.lado_imagen,
-        calidad_jpeg: op.calidad_jpeg,
-        portada: op.portada,
+        incluir: encargo.imagenes,
+        lado_max: encargo.lado_imagen,
+        calidad_jpeg: encargo.calidad_jpeg,
+        portada: encargo.portada,
     };
-    let lector = op.ocr.then_some(lector_ocr);
+    let lector = encargo.ocr.then_some(lector_ocr);
     let paso = |p, de, ocr: bool| {
         progreso(if ocr { Evento::Ocr { pagina: p, de } } else { Evento::Pagina { pagina: p, de } })
     };
-    let doc = match pdf::leer(pdfium, ruta, img, paso, parar, lector) {
-        Ok(d) => d,
-        Err(e) => return Estado::Fallo(e),
-    };
+    let doc = pdf::leer(pdfium, pdf, img, paso, parar, lector)?;
 
     // Primera pasada para detectar el idioma (las reglas de guiones dependen de él)
-    let opm = maqueta::OpcionesMaqueta { quitar_cabeceras: op.quitar_cabeceras };
-    let idioma = op.idioma.unwrap_or_else(|| {
+    let opm = maqueta::OpcionesMaqueta { quitar_cabeceras: encargo.quitar_cabeceras };
+    let idioma = encargo.idioma.unwrap_or_else(|| {
         let muestra: String = doc
             .paginas
             .iter()
@@ -497,12 +631,12 @@ fn convertir_hasta(
     if confianzas.len() * 2 >= doc.paginas.len().max(1) {
         maqueta::corregir_ocr(&mut maq.capitulos, idioma);
     }
-    let (titulo, autor) = titulo_y_autor(&doc, ruta);
+    let (titulo, autor) = titulo_y_autor(&doc, &encargo.nombre);
     let libro = libro::Libro {
         titulo,
         autor,
         idioma,
-        identificador: identificador(ruta),
+        identificador: encargo.identificador.clone(),
         portada: doc.portada.clone(),
         capitulos: maq.capitulos,
         indice: maq.indice,
@@ -510,29 +644,7 @@ fn convertir_hasta(
         notas: maq.notas,
         paginas_pdf: doc.paginas.len(),
     };
-    if parar() {
-        return Estado::Fallo(Error::Cancelado);
-    }
-
-    progreso(Evento::Escribiendo);
-    let bytes = match escribir_seguro(&destino, parar, |p| epub::escribir(&libro, p, op.estilo, op.notas_emergentes)) {
-        Ok(b) => b,
-        Err(e) => return Estado::Fallo(e),
-    };
-    Estado::Convertido {
-        destino,
-        detalles: Detalles {
-            paginas: libro.paginas_pdf,
-            capitulos: libro.capitulos.len(),
-            imagenes: libro.imagenes.len(),
-            idioma: Some(idioma.codigo()),
-            fijo: false,
-            bytes,
-            segundos: inicio.elapsed().as_secs_f32(),
-            paginas_ocr: confianzas.len(),
-            confianza_ocr,
-        },
-    }
+    Ok(Leido::Texto { libro, paginas_ocr: confianzas.len(), confianza_ocr })
 }
 
 /// Escribe el EPUB en `.epub.part` y lo renombra a `destino` (borra el parcial si algo falla o se cancela).
@@ -551,72 +663,60 @@ fn escribir_seguro(destino: &Path, parar: &dyn Fn() -> bool, escribir: impl FnOn
     Ok(std::fs::metadata(destino).map(|m| m.len()).unwrap_or(0))
 }
 
-/// Páginas como imagen, en un EPUB de maquetación fija.
-fn convertir_fijo(
+/// Páginas como imagen, para un EPUB de maquetación fija.
+fn leer_fijo(
     pdfium: &Pdfium,
-    ruta: &Path,
-    destino: &Path,
-    op: &Opciones,
+    pdf: &pdf::Fuente,
+    encargo: &Encargo,
     progreso: &mut dyn FnMut(Evento),
     parar: &(dyn Fn() -> bool + Sync),
-    inicio: Instant,
-) -> Estado {
+) -> Result<Leido, Error> {
     // Metadatos, marcadores y el poco texto que haya (para el idioma), sin imágenes
-    let sin_imagenes = pdf::OpcionesImagen { incluir: false, lado_max: 0, calidad_jpeg: op.calidad_jpeg, portada: false };
-    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _, _| {}, parar, None) {
-        Ok(d) => d,
-        Err(e) => return Estado::Fallo(e),
-    };
+    let sin_imagenes = pdf::OpcionesImagen { incluir: false, lado_max: 0, calidad_jpeg: encargo.calidad_jpeg, portada: false };
+    let doc = pdf::leer(pdfium, pdf, sin_imagenes, |_, _, _| {}, parar, None)?;
     // Lado mayor de cada página: un tercio más que el de las imágenes sueltas (cómics: que se lean los bocadillos)
-    let lado = if op.lado_imagen == 0 { 2400 } else { op.lado_imagen * 4 / 3 };
-    let paginas = match pdf::renderizar_paginas(
+    let lado = if encargo.lado_imagen == 0 { 2400 } else { encargo.lado_imagen * 4 / 3 };
+    let paginas = pdf::renderizar_paginas(
         pdfium,
-        ruta,
+        pdf,
         lado,
-        op.calidad_jpeg,
+        encargo.calidad_jpeg,
         |p, de| progreso(Evento::Pagina { pagina: p, de }),
         parar,
-    ) {
-        Ok(p) => p,
-        Err(e) => return Estado::Fallo(e),
-    };
+    )?;
     let muestra: String = doc.paginas.iter().flat_map(|p| p.lineas.iter()).take(150).map(|l| l.texto() + " ").collect();
-    let idioma = op.idioma.or_else(|| idioma::detectar(&muestra)).unwrap_or(Idioma::Castellano);
-    let (titulo, autor) = titulo_y_autor(&doc, ruta);
-    let libro = fijo::LibroFijo {
+    let idioma = encargo.idioma.or_else(|| idioma::detectar(&muestra)).unwrap_or(Idioma::Castellano);
+    let (titulo, autor) = titulo_y_autor(&doc, &encargo.nombre);
+    Ok(Leido::Fijo(fijo::LibroFijo {
         titulo,
         autor,
         idioma,
-        identificador: identificador(ruta),
+        identificador: encargo.identificador.clone(),
         paginas,
         marcadores: doc.marcadores,
-    };
-    match escribir_seguro(destino, parar, |p| fijo::escribir(&libro, p)) {
-        Ok(bytes) => Estado::Convertido {
-            destino: destino.to_path_buf(),
-            detalles: Detalles {
-                paginas: libro.paginas.len(),
-                capitulos: 0,
-                imagenes: libro.paginas.len(),
-                idioma: Some(idioma.codigo()),
-                fijo: true,
-                bytes,
-                segundos: inicio.elapsed().as_secs_f32(),
-                paginas_ocr: 0,
-                confianza_ocr: None,
-            },
-        },
-        Err(e) => Estado::Fallo(e),
-    }
+    }))
 }
 
-/// Convierte una tanda: archivos y carpetas. Sigue aunque falle alguno.
+/// Convierte una tanda en este mismo proceso: archivos y carpetas. Sigue aunque falle alguno.
 pub fn convertir_lote(
     pdfium: &Pdfium,
     rutas: &[PathBuf],
     op: &Opciones,
     progreso: &mut dyn FnMut(Evento),
     cancelado: &AtomicBool,
+) -> Vec<(PathBuf, Estado)> {
+    convertir_lote_con(rutas, op, progreso, cancelado, &mut |ruta, encargo, progreso, parar| {
+        leer_libro(pdfium, &pdf::Fuente::abrir(ruta)?, encargo, progreso, parar)
+    })
+}
+
+/// Lo mismo, leyendo cada PDF con `leer`.
+pub fn convertir_lote_con(
+    rutas: &[PathBuf],
+    op: &Opciones,
+    progreso: &mut dyn FnMut(Evento),
+    cancelado: &AtomicBool,
+    leer: &mut Lector,
 ) -> Vec<(PathBuf, Estado)> {
     let archivos = expandir(rutas, op.subcarpetas);
     let total = archivos.len();
@@ -626,7 +726,7 @@ pub fn convertir_lote(
             break;
         }
         progreso(Evento::Empieza { archivo: &a, indice: i + 1, total });
-        let estado = convertir(pdfium, &a, op, progreso, cancelado);
+        let estado = convertir_con(&a, op, progreso, cancelado, leer);
         progreso(Evento::Termina { archivo: &a, estado: &estado });
         resultados.push((a, estado));
     }

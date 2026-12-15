@@ -142,7 +142,7 @@ fn avisar(aviso: Aviso) {
 }
 
 fn hilo_de_conversion(ordenes: mpsc::Receiver<Orden>, cancelado: Arc<AtomicBool>, ocupado: Arc<AtomicBool>) {
-    let mut pdfium: Option<Result<nucleo::Pdfium, nucleo::Error>> = None;
+    let mut lector: Option<Result<Lector, nucleo::Error>> = None;
     let mut pendientes: VecDeque<(PathBuf, nucleo::Opciones)> = VecDeque::new();
     let mut vistos: HashSet<PathBuf> = HashSet::new();
     let mut indice = 0usize;
@@ -174,9 +174,8 @@ fn hilo_de_conversion(ordenes: mpsc::Receiver<Orden>, cancelado: Arc<AtomicBool>
             let i = indice;
             indice += 1;
             avisar(Aviso::Empieza(i));
-            let pdf = pdfium.get_or_insert_with(|| nucleo::pdf::cargar_pdfium(None));
-            let estado = match pdf {
-                Ok(pdf) => {
+            let estado = match lector.get_or_insert_with(|| preparar(&op)) {
+                Ok(lector) => {
                     // El progreso se manda como mucho cada 50 ms (y siempre al cambiar de fase)
                     let mut ultimo = Instant::now() - Duration::from_secs(1);
                     let mut fase_anterior = None;
@@ -193,7 +192,7 @@ fn hilo_de_conversion(ordenes: mpsc::Receiver<Orden>, cancelado: Arc<AtomicBool>
                             avisar(Aviso::Paso { i, fase, pagina, de });
                         }
                     };
-                    nucleo::convertir(pdf, &ruta, &op, &mut progreso, &cancelado)
+                    convertir(lector, &ruta, &op, &mut progreso, &cancelado)
                 }
                 Err(e) => nucleo::Estado::Fallo(e.clone()),
             };
@@ -212,6 +211,33 @@ fn hilo_de_conversion(ordenes: mpsc::Receiver<Orden>, cancelado: Arc<AtomicBool>
         cancelado.store(false, Ordering::SeqCst);
         ocupado.store(false, Ordering::SeqCst);
     }
+}
+
+/// Quien lee cada PDF: en Windows y Linux, un proceso aislado nuevo para cada uno.
+#[cfg(not(target_os = "android"))]
+type Lector = aislado::Taller;
+/// En Android, de momento, este mismo proceso (fase 3 del plan: el servicio aislado).
+#[cfg(target_os = "android")]
+type Lector = nucleo::Pdfium;
+
+#[cfg(not(target_os = "android"))]
+fn preparar(op: &nucleo::Opciones) -> Result<Lector, nucleo::Error> {
+    aislado::Taller::nuevo(None, op.carpeta_ocr.as_deref())
+}
+
+#[cfg(target_os = "android")]
+fn preparar(_: &nucleo::Opciones) -> Result<Lector, nucleo::Error> {
+    nucleo::pdf::cargar_pdfium(None)
+}
+
+#[cfg(not(target_os = "android"))]
+fn convertir(t: &Lector, ruta: &Path, op: &nucleo::Opciones, progreso: &mut dyn FnMut(nucleo::Evento), cancelado: &AtomicBool) -> nucleo::Estado {
+    nucleo::convertir_con(ruta, op, progreso, cancelado, &mut |ruta, encargo, progreso, parar| t.leer(ruta, encargo, progreso, parar))
+}
+
+#[cfg(target_os = "android")]
+fn convertir(p: &Lector, ruta: &Path, op: &nucleo::Opciones, progreso: &mut dyn FnMut(nucleo::Evento), cancelado: &AtomicBool) -> nucleo::Estado {
+    nucleo::convertir(p, ruta, op, progreso, cancelado)
 }
 
 fn archivo_en_espera(ruta: &Path) -> Archivo {
@@ -282,6 +308,8 @@ fn resultado(a: &mut Archivo, estado: nucleo::Estado) -> Option<PathBuf> {
                 Error::Limite(Limite::Tamano) => Motivo::LimiteTamano,
                 Error::Limite(Limite::Paginas) => Motivo::LimitePaginas,
                 Error::Limite(Limite::Tiempo) => Motivo::LimiteTiempo,
+                Error::Detenido => Motivo::Detenido,
+                Error::SinAislar => Motivo::SinAislar,
                 _ => Motivo::Otro,
             };
             a.detalle_error = texto.into();

@@ -569,10 +569,10 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo, notas_
     Ok(())
 }
 
-pub(crate) fn tipo(ext: &str) -> &'static str {
+pub(crate) fn tipo(ext: crate::libro::Formato) -> &'static str {
     match ext {
-        "png" => "image/png",
-        _ => "image/jpeg",
+        crate::libro::Formato::Png => "image/png",
+        crate::libro::Formato::Jpg => "image/jpeg",
     }
 }
 

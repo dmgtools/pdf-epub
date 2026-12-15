@@ -22,13 +22,7 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     let primero = args.first().map(|a| a.to_string_lossy().into_owned());
     // Windows: mientras dure el proceso, el mutex «pdf-epub-app» dice que la app está abierta. El instalador (Inno
     // Setup, AppMutex) lo mira para pedir que se cierre y, al actualizar desde la app, para esperar a que termine
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::System::Threading::CreateMutexW;
-        let nombre: Vec<u16> = "pdf-epub-app".encode_utf16().chain(Some(0)).collect();
-        // SAFETY: nombre acabado en 0; el mutex se queda abierto hasta que termina el proceso (Windows lo cierra)
-        unsafe { CreateMutexW(std::ptr::null(), 0, nombre.as_ptr()) };
-    }
+    aislado::avisar(aislado::APP_ABIERTA);
     match primero.as_deref() {
         Some("--capturas") | Some("--demo") => return maqueta(&args),
         Some("-h") | Some("--help") => {
@@ -39,9 +33,11 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
             println!("pdf-epub-app {}", nucleo::VERSION);
             return Ok(());
         }
-        // Para el desinstalador: quita el menú contextual, «Abrir con» y (en Linux) el lanzador del usuario
+        // Para el desinstalador: quita el menú contextual, «Abrir con», (en Linux) el lanzador del usuario y (en
+        // Windows) la identidad del proceso aislado, con sus archivos de trabajo
         Some("--quitar-integracion") => {
             integracion::quitar_todo();
+            aislado::quitar_identidad();
             return Ok(());
         }
         // Para el instalador de Windows, al terminar: el menú contextual y «Abrir con» apuntando aquí y, con «sistema»

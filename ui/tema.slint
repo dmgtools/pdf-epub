@@ -23,7 +23,7 @@ export enum Fase { leyendo, ocr, escribiendo }
 
 /// Motivo de un error (el texto se traduce aquí, no en Rust).
 export enum Motivo { ninguno, no_es_pdf, danado, sin_permiso, sin_espacio, lectura, escritura, ocr, sin_pdfium, limite_tamano,
-    limite_paginas, limite_tiempo, otro }
+    limite_paginas, limite_tiempo, detenido, sin_aislar, otro }
 
 export struct Archivo {
     nombre: string,
@@ -187,6 +187,8 @@ export global Estados {
         if (m == Motivo.limite_tamano) { return @tr("El PDF supera el límite de tamaño (Configuración › Límites de cada PDF)"); }
         if (m == Motivo.limite_paginas) { return @tr("El PDF supera el límite de páginas (Configuración › Límites de cada PDF)"); }
         if (m == Motivo.limite_tiempo) { return @tr("La conversión ha superado el límite de tiempo (Configuración › Límites de cada PDF)"); }
+        if (m == Motivo.detenido) { return @tr("El PDF ha cerrado el proceso protegido en el que se leía: puede estar dañado o ser malicioso"); }
+        if (m == Motivo.sin_aislar) { return @tr("No se ha podido crear el proceso protegido en el que se leen los PDF: vuelve a instalar la app"); }
         return detalle;
     }
 }

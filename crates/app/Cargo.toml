@@ -30,8 +30,10 @@ sha2 = { version = "0.10", optional = true }
 minisign-verify = { version = "0.3", optional = true }
 serde_json = { version = "1", optional = true }
 
-# Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles
+# Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles, y el proceso aislado en
+# el que se leen los PDF
 [target.'cfg(not(target_os = "android"))'.dependencies]
+aislado = { path = "../aislado" }
 slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-030", "system-tray"] }
 # Diálogos de abrir archivos y carpetas del sistema (revisado el 08/12/2026: ver el plan)
 rfd = "0.18"

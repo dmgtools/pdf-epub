@@ -92,6 +92,10 @@ impl Ocr {
             Session::builder(entorno)
                 .and_then(|b| b.with_intra_threads(hilos).map_err(Into::into))
                 .and_then(|b| b.with_intra_op_spinning(false).map_err(Into::into))
+                // Cada página llega con otro tamaño: sin esto, cada motor guarda memoria para cada uno (1 GB menos en
+                // un libro escaneado, igual de rápido y con el mismo resultado)
+                .and_then(|b| b.with_memory_pattern(false).map_err(Into::into))
+
                 .and_then(|mut b| b.commit_from_file(carpeta_ocr.join(modelo)))
                 .map_err(|e| falla(format!("{modelo}: {e}")))
         };

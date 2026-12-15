@@ -9,6 +9,8 @@ repository.workspace = true
 [dependencies]
 pdfium-render = "0.9.7"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+# El libro y los errores pasan del proceso aislado a la app
+serde = { version = "1", features = ["derive"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # ONNX Runtime para el OCR: se carga en tiempo de ejecución (load-dynamic) solo si hay páginas escaneadas.
 # Commit de pykeio/ort revisado el 07/12/2026; nunca descarga binarios (sin `download-binaries`).

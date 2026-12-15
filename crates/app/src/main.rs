@@ -6,5 +6,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Si este ejecutable se ha lanzado como proceso aislado, lee su PDF y termina aquí
+    aislado::si_soy_el_aislado();
     pdf_epub_app::escritorio::ejecutar()
 }

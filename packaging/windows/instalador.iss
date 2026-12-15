@@ -21,6 +21,8 @@
 #define Exe "pdf-epub-app.exe"
 ; Lo crea la app al arrancar y dura lo que su proceso (crates\app\src\escritorio.rs).
 #define Mutex "pdf-epub-app"
+; La orden de terminal está convirtiendo (crates/aislado/src/lib.rs, EN_USO): usa los mismos archivos que la app.
+#define EnUso "pdf-epub-en-uso"
 ; Donde Windows apunta la versión instalada. Sale de AppId: cambiarlos a la vez (y no cambiar nunca AppId).
 #define ClaveDesinstalar "Software\Microsoft\Windows\CurrentVersion\Uninstall\{86C9AB68-133B-4932-B189-5876181DE180}_is1"
 
@@ -38,11 +40,14 @@ VersionInfoVersion={#Version}
 VersionInfoProductName={#Nombre}
 DefaultDirName={autopf}\pdf-epub
 DisableProgramGroupPage=yes
-DisableDirPage=auto
+; No se pregunta la carpeta: siempre la del usuario, porque en otra podría escribir cualquiera que use el equipo (y
+; cambiar los archivos que el proceso aislado ejecuta). /DIR sigue valiendo desde la línea de órdenes.
+DisableDirPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0
+; Windows 10 1703 o posterior: el proceso aislado en el que se leen los PDF necesita el AppContainer estricto (LPAC).
+MinVersion=10.0.15063
 OutputDir={#Salida}
 OutputBaseFilename=pdf-epub-{#Version}-windows-x64-instalador
 SetupIconFile=..\..\ui\icono\pdf-epub.ico
@@ -51,8 +56,8 @@ UninstallDisplayName={#Nombre}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-; Si la app está abierta, el instalador y el desinstalador piden cerrarla.
-AppMutex={#Mutex}
+; Si la app está abierta o la orden de terminal está convirtiendo, el instalador y el desinstalador piden cerrarlas.
+AppMutex={#Mutex},{#EnUso}
 CloseApplications=yes
 LicenseFile=..\..\LICENSE
 ; Idioma: no se pregunta. El instalador usa el de Windows (castellano, catalán o inglés; con cualquier otro, inglés, que
@@ -94,7 +99,8 @@ Filename: "{app}\{#Exe}"; Description: "{cm:LaunchProgram,{#Corto}}"; Flags: now
 Filename: "{app}\{#Exe}"; Flags: nowait runasoriginaluser; Check: Reabrir
 
 [UninstallRun]
-; Quita el menú contextual y «Abrir con». La configuración (%APPDATA%\pdf-epub) se conserva.
+; Quita el menú contextual, «Abrir con» y la identidad del proceso aislado, con sus archivos de trabajo
+; (%LOCALAPPDATA%\pdf-epub). La configuración (%APPDATA%\pdf-epub) se conserva.
 Filename: "{app}\{#Exe}"; Parameters: "--quitar-integracion"; Flags: waituntilterminated runhidden; RunOnceId: "QuitarIntegracion"
 
 [Code]
@@ -166,7 +172,7 @@ begin
   if Reabrir() then
   begin
     Espera := 0;
-    while CheckForMutexes('{#Mutex}') and (Espera < 300) do
+    while CheckForMutexes('{#Mutex},{#EnUso}') and (Espera < 300) do
     begin
       Sleep(100);
       Espera := Espera + 1;

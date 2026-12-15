@@ -27,6 +27,22 @@ en la tabla de estado de ese plan.
 4. **Enlaces:** cada biblioteca, herramienta o modelo externo nombrado en la documentación enlaza a su
    repositorio oficial, siempre (regla global de `~/.claude/CLAUDE.md`).
 
+## Proceso aislado (`crates/aislado`)
+
+- **Los PDF se leen siempre en el proceso aislado:** en Windows y Linux, la app y la orden de terminal usan
+  `aislado::Taller::leer` con `nucleo::convertir_con`, nunca `nucleo::convertir`, `leer_libro` ni `cargar_pdfium`
+  directamente. `nucleo::convertir` es solo para las pruebas, los ejemplos y Android hasta su fase 3. No hay modo sin
+  aislar: si no se puede crear, el PDF no se abre (`Error::SinAislar`).
+- **El ejecutable es también el proceso aislado:** cada `main` empieza por `aislado::si_soy_el_aislado()`.
+- **Lo que devuelve no es de fiar:** el libro llega por partes y se comprueba (tamaños máximos, firma de cada imagen).
+- **Windows:** AppContainer estricto (LPAC) con un solo permiso, `registryRead`, sin el que no carga ONNX Runtime.
+  Memoria: 2 GB más 1 GB por motor del OCR. La prueba es `crates/aislado/tests/aislamiento.rs`, que solo comprueba
+  algo en Windows: se compila con `AR_x86_64_pc_windows_msvc=llvm-ar-21 cargo xwin test --no-run --target
+  x86_64-pc-windows-msvc -p aislado --test aislamiento` y se ejecuta en una carpeta de `C:` con `PDF_EPUB_PDFIUM`
+  apuntando a la carpeta de `pdfium.dll` y `ocr/`.
+- **Tipos que pasan de un proceso a otro** (`Encargo`, `Leido`, `Error`, el libro): las variantes nuevas, al final
+  del `enum`.
+
 ## Forma de trabajar
 
 - La conversión no usa la red nunca. La red solo se usa para buscar actualizaciones.

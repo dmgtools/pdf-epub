@@ -167,6 +167,9 @@ if ($codigo -eq 0) { throw 'Ha instalado una versión anterior sin confirmación
 Bien "Versión anterior rechazada sin confirmación (código $codigo)"
 
 # --- Desinstalar
+# Las conversiones de arriba han creado la identidad del proceso aislado, con su carpeta en Packages
+$Aislado = Join-Path $env:LOCALAPPDATA 'Packages\dmgtools.pdf-epub.aislado'
+if (-not (Test-Path $Aislado)) { throw 'No se ha creado la identidad del proceso aislado' }
 $p = Start-Process "$Dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
 Start-Sleep -Seconds 5
 if (Test-Path $Exe) { throw 'La desinstalación ha dejado la app' }
@@ -176,7 +179,9 @@ Menu $false $Exe
 foreach ($k in 'Applications\pdf-epub-app.exe', 'pdf-epub.pdf') {
     if (Test-Path "HKCU:\Software\Classes\$k") { throw "La desinstalación ha dejado «Abrir con» ($k)" }
 }
-Bien 'Desinstalación limpia (app, acceso, menú contextual y «Abrir con»)'
+if (Test-Path $Aislado) { throw 'La desinstalación ha dejado la identidad del proceso aislado' }
+if (Test-Path (Join-Path $env:LOCALAPPDATA 'pdf-epub\aislado')) { throw 'La desinstalación ha dejado las copias del proceso aislado' }
+Bien 'Desinstalación limpia (app, acceso, menú contextual, «Abrir con» y el proceso aislado)'
 
 # --- Portable: sin menú contextual (con «Abrir con», que se quita con --quitar-integracion)
 $portable = Join-Path $Tmp 'portable'

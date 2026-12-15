@@ -3,7 +3,7 @@
 //! Las coordenadas se pasan a «desde arriba» (y = 0 arriba de la página), que es como se lee.
 
 use crate::Error;
-use crate::libro::Imagen;
+use crate::libro::{Formato, Imagen};
 use image::{DynamicImage, GenericImageView, ImageFormat};
 use pdfium_render::prelude::*;
 use std::io::Cursor;
@@ -289,7 +289,7 @@ fn regiones_como_imagen(
     pagina.imagenes.sort_by(|a, b| a.y.total_cmp(&b.y));
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Marcador {
     pub titulo: String,
     /// 0 = primer nivel.
@@ -322,6 +322,23 @@ pub struct OpcionesImagen {
 /// antigua, sin los arreglos de seguridad de la que lleva la app. En Android sí, porque allí «la del sistema» es la
 /// que va dentro del APK (la carpeta de bibliotecas de la app).
 pub fn cargar_pdfium(carpeta: Option<&Path>) -> Result<Pdfium, Error> {
+    match buscar_pdfium(carpeta) {
+        Ok(ruta) => enlazar_pdfium(&ruta),
+        #[cfg(target_os = "android")]
+        Err(_) => match Pdfium::bind_to_system_library() {
+            Ok(b) => Ok(Pdfium::new(b)),
+            // Ya cargada en este proceso (si la actividad se cierra y se vuelve a abrir sin que acabe el proceso):
+            // solo se puede enlazar una vez, así que se reutiliza la que hay
+            Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(Pdfium::default()),
+            Err(_) => Err(Error::SinPdfium),
+        },
+        #[cfg(not(target_os = "android"))]
+        Err(e) => Err(e),
+    }
+}
+
+/// Dónde está la biblioteca PDFium, sin cargarla, en el orden de [`cargar_pdfium`].
+pub fn buscar_pdfium(carpeta: Option<&Path>) -> Result<PathBuf, Error> {
     let mut candidatas: Vec<PathBuf> = Vec::new();
     if let Some(c) = carpeta {
         candidatas.push(c.to_path_buf());
@@ -333,50 +350,91 @@ pub fn cargar_pdfium(carpeta: Option<&Path>) -> Result<Pdfium, Error> {
         candidatas.push(dir.join("lib"));
         candidatas.push(dir);
     }
-    for c in &candidatas {
-        let ruta = Pdfium::pdfium_platform_library_name_at_path(c);
-        if ruta.is_file() {
-            match Pdfium::bind_to_library(&ruta) {
-                Ok(b) => return Ok(Pdfium::new(b)),
-                Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => return Ok(Pdfium::default()),
-                Err(_) => {}
-            }
-        }
-    }
-    #[cfg(target_os = "android")]
-    match Pdfium::bind_to_system_library() {
+    candidatas.iter().map(Pdfium::pdfium_platform_library_name_at_path).find(|r| r.is_file()).ok_or(Error::SinPdfium)
+}
+
+/// Carga la biblioteca PDFium de esa ruta (si ya está cargada en este proceso, usa esa).
+pub fn enlazar_pdfium(ruta: &Path) -> Result<Pdfium, Error> {
+    match Pdfium::bind_to_library(ruta) {
         Ok(b) => Ok(Pdfium::new(b)),
-        // Ya cargada en este proceso (si la actividad se cierra y se vuelve a abrir sin que acabe el proceso): solo
-        // se puede enlazar una vez, así que se reutiliza la que hay
         Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(Pdfium::default()),
         Err(_) => Err(Error::SinPdfium),
     }
-    #[cfg(not(target_os = "android"))]
-    Err(Error::SinPdfium)
+}
+
+/// El PDF que se lee: un archivo abierto solo para leer, que puede venir de otro proceso (el aislado no puede abrir
+/// archivos). PDFium lo lee por partes, cada vez que lo abre con su propia posición: se abre las veces que haga falta,
+/// también a la vez, y un PDF enorme no se carga entero en la memoria.
+#[derive(Clone)]
+pub struct Fuente(std::sync::Arc<std::fs::File>);
+
+impl Fuente {
+    pub fn abrir(ruta: &Path) -> Result<Fuente, Error> {
+        std::fs::File::open(ruta).map(Fuente::de_archivo).map_err(|e| Error::Lectura(e.to_string()))
+    }
+
+    pub fn de_archivo(archivo: std::fs::File) -> Fuente {
+        Fuente(std::sync::Arc::new(archivo))
+    }
+
+    fn lector(&self) -> Result<Lector, Error> {
+        let largo = self.0.metadata().map_err(|e| Error::Lectura(e.to_string()))?.len();
+        Ok(Lector { archivo: self.0.clone(), posicion: 0, largo })
+    }
+}
+
+/// Lee la fuente desde su propia posición, sin mover la del archivo.
+struct Lector {
+    archivo: std::sync::Arc<std::fs::File>,
+    posicion: u64,
+    largo: u64,
+}
+
+impl std::io::Read for Lector {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        #[cfg(unix)]
+        let n = std::os::unix::fs::FileExt::read_at(&*self.archivo, buf, self.posicion)?;
+        #[cfg(windows)]
+        let n = std::os::windows::fs::FileExt::seek_read(&*self.archivo, buf, self.posicion)?;
+        self.posicion += n as u64;
+        Ok(n)
+    }
+}
+
+impl std::io::Seek for Lector {
+    fn seek(&mut self, desde: std::io::SeekFrom) -> std::io::Result<u64> {
+        let nueva = match desde {
+            std::io::SeekFrom::Start(n) => Some(n),
+            std::io::SeekFrom::End(n) => self.largo.checked_add_signed(n),
+            std::io::SeekFrom::Current(n) => self.posicion.checked_add_signed(n),
+        };
+        self.posicion = nueva.ok_or(std::io::ErrorKind::InvalidInput)?;
+        Ok(self.posicion)
+    }
 }
 
 /// Abre el PDF con PDFium (un PDF con contraseña de apertura da `Error::Protegido`).
-fn abrir<'a>(pdfium: &'a Pdfium, ruta: &Path) -> Result<PdfDocument<'a>, Error> {
-    pdfium.load_pdf_from_file(ruta, None).map_err(|e| match e {
+fn abrir<'a>(pdfium: &'a Pdfium, pdf: &Fuente) -> Result<PdfDocument<'a>, Error> {
+    pdfium.load_pdf_from_reader(pdf.lector()?, None).map_err(|e| match e {
         PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => Error::Protegido,
         _ => Error::PdfDanado(format!("{e:?}")),
     })
 }
 
 /// Número de páginas del PDF (para el límite de páginas, antes de leerlo).
-pub fn contar_paginas(pdfium: &Pdfium, ruta: &Path) -> Result<usize, Error> {
-    Ok(abrir(pdfium, ruta)?.pages().len() as usize)
+pub fn contar_paginas(pdfium: &Pdfium, pdf: &Fuente) -> Result<usize, Error> {
+    Ok(abrir(pdfium, pdf)?.pages().len() as usize)
 }
 
 pub fn leer(
     pdfium: &Pdfium,
-    ruta: &Path,
+    pdf: &Fuente,
     img: OpcionesImagen,
     mut progreso: impl FnMut(usize, usize, bool),
     cancelado: &(dyn Fn() -> bool + Sync),
     ocr: Option<LectorOcr>,
 ) -> Result<Documento, Error> {
-    let doc = abrir(pdfium, ruta)?;
+    let doc = abrir(pdfium, pdf)?;
 
     let meta = doc.metadata();
     let valor = |t| meta.get(t).map(|v| v.value().trim().to_string()).filter(|v| !v.is_empty());
@@ -739,12 +797,12 @@ fn codificar(img: DynamicImage, op: OpcionesImagen, id: usize, pagina: usize) ->
     let mut datos = Vec::new();
     let extension = if transparente || es_dibujo(&img) {
         img.write_to(&mut Cursor::new(&mut datos), ImageFormat::Png).ok()?;
-        "png"
+        Formato::Png
     } else {
         let rgb = DynamicImage::ImageRgb8(img.to_rgb8());
         let mut cod = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut datos, op.calidad_jpeg);
         cod.encode_image(&rgb).ok()?;
-        "jpg"
+        Formato::Jpg
     };
     Some(Imagen { id, datos, extension, ancho, alto, pagina, alt: None })
 }
@@ -1016,12 +1074,12 @@ const FACTOR_TAM_OCR: f32 = 0.95;
 
 /// Muestra del OCR en unas páginas del centro del documento: letras de prosa por página y confianza media. Sirve para
 /// decidir si un PDF sin texto es un libro escaneado (mucho texto) o un cómic (poco).
-pub fn muestra_ocr(pdfium: &Pdfium, ruta: &Path, lector: LectorOcr) -> Result<(f32, f32), Error> {
+pub fn muestra_ocr(pdfium: &Pdfium, pdf: &Fuente, lector: LectorOcr) -> Result<(f32, f32), Error> {
     let ocr_de_pagina = |p: &PdfPage| -> Result<PaginaOcr, Error> {
         let img = imagen_para_ocr(p)?;
         Ok(procesar_ocr(&img, (lector.leer)(&img)?, p.width().value))
     };
-    let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+    let doc = abrir(pdfium, pdf)?;
     let paginas = doc.pages();
     let total = paginas.len() as usize;
     let elegidas: Vec<usize> = if total <= 3 { (0..total).collect() } else { vec![total / 4, total / 2, total * 3 / 4] };
@@ -1055,19 +1113,19 @@ fn renderizar_zona(pagina: &PdfPage, r: Region, lado: u32, calidad: u8) -> Optio
     let (ancho, alto) = img.dimensions();
     let mut datos = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut datos, calidad).encode_image(&img).ok()?;
-    Some(Imagen { id: 0, datos, extension: "jpg", ancho, alto, pagina: 1, alt: None })
+    Some(Imagen { id: 0, datos, extension: Formato::Jpg, ancho, alto, pagina: 1, alt: None })
 }
 
 /// Renderiza cada página entera como imagen (maquetación fija). `lado` es el lado mayor en píxeles.
 pub fn renderizar_paginas(
     pdfium: &Pdfium,
-    ruta: &Path,
+    pdf: &Fuente,
     lado: u32,
     calidad: u8,
     mut progreso: impl FnMut(usize, usize),
     cancelado: &dyn Fn() -> bool,
 ) -> Result<Vec<Imagen>, Error> {
-    let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+    let doc = abrir(pdfium, pdf)?;
     let paginas = doc.pages();
     let total = paginas.len() as usize;
     let mut v = Vec::with_capacity(total);
@@ -1106,8 +1164,8 @@ pub fn renderizar_paginas(
 
 /// Caracteres de texto por página, de media, en una muestra de hasta 40 páginas repartidas por el documento.
 /// Sirve para decidir si un PDF es de texto o de imágenes (cómic, escaneado) sin leerlo entero.
-pub fn texto_por_pagina(pdfium: &Pdfium, ruta: &Path) -> Result<f32, Error> {
-    let doc = abrir(pdfium, ruta)?;
+pub fn texto_por_pagina(pdfium: &Pdfium, pdf: &Fuente) -> Result<f32, Error> {
+    let doc = abrir(pdfium, pdf)?;
     let paginas = doc.pages();
     let total = paginas.len() as usize;
     if total == 0 {

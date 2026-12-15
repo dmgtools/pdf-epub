@@ -639,6 +639,14 @@ msgid "La conversión ha superado el límite de tiempo (Configuración › Lími
 msgstr "The conversion exceeded the time limit (Settings › Limits for each PDF)"
 
 #: ui/tema.slint
+msgid "El PDF ha cerrado el proceso protegido en el que se leía: puede estar dañado o ser malicioso"
+msgstr "The PDF closed the protected process it was being read in: it may be damaged or malicious"
+
+#: ui/tema.slint
+msgid "No se ha podido crear el proceso protegido en el que se leen los PDF: vuelve a instalar la app"
+msgstr "The protected process in which PDFs are read could not be created: reinstall the app"
+
+#: ui/tema.slint
 msgid "Elegir carpeta"
 msgstr "Choose a folder"
 

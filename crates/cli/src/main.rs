@@ -45,6 +45,8 @@ Opciones:
 ";
 
 fn main() -> ExitCode {
+    // Si este ejecutable se ha lanzado como proceso aislado, lee su PDF y termina aquí
+    aislado::si_soy_el_aislado();
     let mut op = Opciones::default();
     let mut rutas: Vec<PathBuf> = Vec::new();
     let mut carpeta_pdfium: Option<PathBuf> = None;
@@ -136,13 +138,16 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
 
-    let pdfium = match nucleo::pdf::cargar_pdfium(carpeta_pdfium.as_deref()) {
-        Ok(p) => p,
+    // Cada PDF se lee en un proceso aislado nuevo (este mismo ejecutable): aquí solo se escribe el EPUB
+    let taller = match aislado::Taller::nuevo(carpeta_pdfium.as_deref(), op.carpeta_ocr.as_deref()) {
+        Ok(t) => t,
         Err(e) => {
             eprintln!("❌ {e}");
             return ExitCode::FAILURE;
         }
     };
+    // El instalador no cambia los archivos mientras convierte
+    aislado::avisar(aislado::EN_USO);
     let cancelado = AtomicBool::new(false);
     let mut progreso = |e: Evento| match e {
         Evento::Empieza { archivo, indice, total } => {
@@ -190,7 +195,10 @@ fn main() -> ExitCode {
         }
         Evento::Escribiendo => {}
     };
-    let resultados = nucleo::convertir_lote(&pdfium, &rutas, &op, &mut progreso, &cancelado);
+    let mut leer = |ruta: &std::path::Path, encargo: &nucleo::Encargo, progreso: &mut dyn FnMut(Evento), parar: &(dyn Fn() -> bool + Sync)| {
+        taller.leer(ruta, encargo, progreso, parar)
+    };
+    let resultados = nucleo::convertir_lote_con(&rutas, &op, &mut progreso, &cancelado, &mut leer);
     let fallos = resultados.iter().filter(|(_, e)| matches!(e, Estado::Fallo(_))).count();
     let hechos = resultados.iter().filter(|(_, e)| matches!(e, Estado::Convertido { .. })).count();
     println!("\nConvertidos: {hechos} · ya existían u omitidos: {} · con error: {fallos}", resultados.len() - hechos - fallos);

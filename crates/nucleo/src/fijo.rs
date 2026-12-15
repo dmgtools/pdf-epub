@@ -10,6 +10,7 @@ use std::io::Write;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LibroFijo {
     pub titulo: String,
     pub autor: Option<String>,
