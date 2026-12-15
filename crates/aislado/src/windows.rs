@@ -411,6 +411,11 @@ pub fn preparar_aislado() -> Option<Canal> {
     Some(Canal::nuevo(copia(std::io::stdin().as_handle())?, copia(std::io::stdout().as_handle())?))
 }
 
+/// Ya dentro: en Windows, el proceso nace encerrado.
+pub fn encerrar(_leer: &[&Path]) -> bool {
+    true
+}
+
 /// El PDF que ha heredado, solo una vez.
 pub fn heredado(numero: u64) -> Option<File> {
     static TOMADO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

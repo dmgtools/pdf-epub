@@ -10,7 +10,15 @@ pub fn atender() {
     std::panic::set_hook(Box::new(|_| std::process::exit(101)));
     let Some(mut canal) = sistema::preparar_aislado() else { std::process::exit(102) };
     let Ok((Orden::Leer { pdfium, encargo, archivo }, _)) = canal.recibir::<Orden>() else { std::process::exit(103) };
-    let enviado = match leer(&mut canal, &pdfium, &encargo, archivo) {
+    // Antes de abrir el PDF, encerrado del todo: si no se puede, no se abre
+    let legibles: Vec<&Path> = std::iter::once(pdfium.as_path()).chain(encargo.carpeta_ocr.as_deref()).collect();
+    let leido = if sistema::encerrar(&legibles) { leer(&mut canal, &pdfium, &encargo, archivo) } else { Err(Error::SinAislar) };
+    if std::env::var_os("PDF_EPUB_DEPURAR").is_some()
+        && let Ok(estado) = std::fs::read_to_string("/proc/self/status")
+    {
+        estado.lines().filter(|l| l.starts_with("VmPeak") || l.starts_with("VmHWM")).for_each(|l| eprintln!("{l}"));
+    }
+    let enviado = match leido {
         Ok(leido) => enviar_libro(&mut canal, leido),
         Err(e) => canal.enviar(&Respuesta::Error(e), &[]),
     };

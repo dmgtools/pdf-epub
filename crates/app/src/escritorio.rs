@@ -83,6 +83,10 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     leer_tamano_texto(&ventana);
     ventana.set_version(nucleo::VERSION.into());
     ventana.set_en_android(false);
+    ventana.set_proteccion(match aislado::proteccion() {
+        aislado::Proteccion::Completa => 0,
+        aislado::Proteccion::LeeArchivos => 1,
+    });
 
     let trabajo = Rc::new(trabajo::Trabajo::nuevo(&ventana));
     conectar(&ventana, &trabajo);
@@ -360,6 +364,7 @@ fn maqueta(args: &[std::ffi::OsString]) -> Result<(), Box<dyn std::error::Error>
     let arg = |i: usize| args.get(i).map(|a| a.to_string_lossy().into_owned());
     let ventana = Ventana::new()?;
     ventana.set_version(nucleo::VERSION.into());
+    ventana.set_proteccion(0);
     ventana.set_ajustes(ajustes::por_defecto());
     if let Some(idioma) = std::env::var("PDF_EPUB_IDIOMA").ok().filter(|i| ["es", "ca", "en"].contains(&i.as_str())) {
         sistema::aplicar_idioma(match idioma.as_str() { "ca" => 2, "en" => 3, _ => 1 });

@@ -1,4 +1,5 @@
-//! El proceso aislado en Linux: el mismo ejecutable, que hereda el PDF como el descriptor 3.
+//! El proceso aislado en Linux: el mismo ejecutable, que hereda el PDF como el descriptor 3 y se encierra a sí mismo
+//! (`linux.rs`) antes de leerlo.
 
 use crate::mensajes::Canal;
 use crate::{ARGUMENTO, Taller};
@@ -44,7 +45,15 @@ pub struct Lanzado {
 pub fn lanzar(t: &Taller, pdf: &File) -> Option<Lanzado> {
     let fd = pdf.as_raw_fd();
     let mut orden = Command::new(&t.programa);
-    orden.arg(ARGUMENTO).stdin(Stdio::piped()).stdout(Stdio::piped());
+    // Sin el entorno del programa y sin su salida de errores (desde una terminal, podría escribir en ella), salvo para
+    // depurar
+    let depurar = std::env::var_os("PDF_EPUB_DEPURAR").is_some();
+    orden.arg(ARGUMENTO).env_clear().current_dir("/").stdin(Stdio::piped()).stdout(Stdio::piped());
+    if depurar {
+        orden.env("PDF_EPUB_DEPURAR", "1");
+    } else {
+        orden.stderr(Stdio::null());
+    }
     // Ya en el proceso nuevo, antes de ejecutar el programa: el PDF pasa a ser el descriptor 3, que no se cierra al
     // ejecutarlo. Los demás del programa, sí (Rust los abre todos así)
     unsafe {
@@ -69,6 +78,18 @@ pub fn avisar(_que: &str) {}
 
 pub fn avisado(_que: &str) -> bool {
     false
+}
+
+/// Ya dentro, antes de leer el PDF: se encierra. Solo puede leer PDFium, el OCR y lo que necesita del sistema.
+pub fn encerrar(leer: &[&std::path::Path]) -> bool {
+    crate::linux::encerrar(leer, memoria())
+}
+
+/// Memoria virtual que puede reservar: 4 GB y 3 GB más por cada motor del OCR (de 7 a 16 GB). Es la reservada, no la
+/// usada: los hilos del OCR reservan mucha más de la que usan. Medido con un escaneado de 150 páginas: 1,75 GB con un
+/// motor, 3,1 GB con dos y 8,4 GB con cuatro (de 8 hilos cada uno).
+fn memoria() -> u64 {
+    (4 + 3 * nucleo::motores_ocr() as u64) << 30
 }
 
 pub fn preparar_aislado() -> Option<Canal> {

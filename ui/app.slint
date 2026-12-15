@@ -38,6 +38,9 @@ export component Ventana inherits Window {
     in_out property <Actualizacion> actualizacion;
     in property <bool> con_actualizador: true;
     in property <bool> en_android;
+    // El proceso aislado en el que se leen los PDF: 0, completo; 1, puede leer archivos (Linux sin Landlock); -1, no se
+    // dice (Android, hasta la fase 3 del plan)
+    in property <int> proteccion: -1;
     in property <bool> demo_arrastrando;   // solo para las capturas de la maqueta
     in property <string> mensaje_inicio;   // p. ej., «No se ha encontrado ningún PDF…»
     // Tamaño del texto del sistema en % (Windows: Accesibilidad › Tamaño del texto; Linux: el del escritorio). Lo
@@ -238,6 +241,7 @@ export component Ventana inherits Window {
         if root.pantalla == Pantalla.acerca : PantallaAcerca {
             version: root.version;
             en_android: root.en_android;
+            proteccion: root.proteccion;
             paso_pagina: root.paso_pagina;
             atras => { root.pantalla = Pantalla.configuracion; }
             salir => { root.salir(); }

@@ -36,8 +36,14 @@ en la tabla de estado de ese plan.
 - **El ejecutable es también el proceso aislado:** cada `main` empieza por `aislado::si_soy_el_aislado()`.
 - **Lo que devuelve no es de fiar:** el libro llega por partes y se comprueba (tamaños máximos, firma de cada imagen).
 - **Windows:** AppContainer estricto (LPAC) con un solo permiso, `registryRead`, sin el que no carga ONNX Runtime.
-  Memoria: 2 GB más 1 GB por motor del OCR. La prueba es `crates/aislado/tests/aislamiento.rs`, que solo comprueba
-  algo en Windows: se compila con `AR_x86_64_pc_windows_msvc=llvm-ar-21 cargo xwin test --no-run --target
+  Memoria: 2 GB más 1 GB por motor del OCR.
+- **Linux:** el proceso se encierra a sí mismo (`linux.rs`) antes de abrir el PDF: `no_new_privs`, memoria virtual
+  de 4 GB más 3 por motor del OCR, sin volcados, Landlock (solo lee PDFium, el OCR, `/usr`, `/lib`… y lo suyo de
+  `/proc` y `/sys`) y seccomp (sin red, sin escribir archivos, sin abrir programas ni tocar otros procesos). Entorno
+  vacío y sin salida de errores (salvo con `PDF_EPUB_DEPURAR`). Sin Landlock sigue, y «Acerca de» lo dice. Solo x86-64.
+- **La prueba** es `crates/aislado/tests/aislamiento.rs`: intenta desde dentro leer, escribir, conectarse, abrir
+  programas, tocar otros procesos y pasarse de memoria, y que Cancelar lo cierre. En Linux, `cargo test -p aislado`.
+  En Windows se compila con `AR_x86_64_pc_windows_msvc=llvm-ar-21 cargo xwin test --no-run --target
   x86_64-pc-windows-msvc -p aislado --test aislamiento` y se ejecuta en una carpeta de `C:` con `PDF_EPUB_PDFIUM`
   apuntando a la carpeta de `pdfium.dll` y `ocr/`.
 - **Tipos que pasan de un proceso a otro** (`Encargo`, `Leido`, `Error`, el libro): las variantes nuevas, al final

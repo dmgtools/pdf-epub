@@ -83,6 +83,14 @@ msgid "Convierte PDF a EPUB en tu equipo, sin conexión: los libros no salen nun
 msgstr "Converteix PDF a EPUB al teu ordinador, sense connexió: els llibres no en surten mai. Només es fa servir internet per buscar actualitzacions."
 
 #: ui/pantallas/acerca.slint
+msgid "Cada PDF se lee en un proceso protegido: sin internet, sin acceso a tus archivos y sin poder abrir programas. Si un PDF malicioso aprovechara un fallo, no saldría de ahí."
+msgstr "Cada PDF es llegeix en un procés protegit: sense internet, sense accés als teus fitxers i sense poder obrir programes. Si un PDF maliciós aprofités un error, no en sortiria."
+
+#: ui/pantallas/acerca.slint
+msgid "Cada PDF se lee en un proceso protegido: sin internet y sin poder cambiar tus archivos ni abrir programas. Tu sistema no tiene Landlock (Linux 5.13 o posterior, activado), así que ese proceso sí podría leer tus archivos."
+msgstr "Cada PDF es llegeix en un procés protegit: sense internet i sense poder canviar els teus fitxers ni obrir programes. El teu sistema no té Landlock (Linux 5.13 o posterior, activat), així que aquest procés sí que podria llegir els teus fitxers."
+
+#: ui/pantallas/acerca.slint
 msgid "Hecho con"
 msgstr "Fet amb"
 

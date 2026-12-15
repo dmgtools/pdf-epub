@@ -48,6 +48,7 @@ component Credito {
 export component PantallaAcerca {
     in property <string> version;
     in property <bool> en_android;
+    in property <int> proteccion: -1;
     // RePág y AvPág (lo manda app.slint): una página arriba (negativo) o abajo (positivo)
     in property <int> paso_pagina;
     changed paso_pagina => {
@@ -99,6 +100,14 @@ export component PantallaAcerca {
                 }
                 Text {
                     text: @tr("Convierte PDF a EPUB en tu equipo, sin conexión: los libros no salen nunca de él. Solo se usa internet para buscar actualizaciones.");
+                    font_size: Estilo.letra_cuerpo;
+                    color: Estilo.texto;
+                    wrap: word_wrap;
+                }
+                if root.proteccion >= 0 : Text {
+                    text: root.proteccion == 0
+                        ? @tr("Cada PDF se lee en un proceso protegido: sin internet, sin acceso a tus archivos y sin poder abrir programas. Si un PDF malicioso aprovechara un fallo, no saldría de ahí.")
+                        : @tr("Cada PDF se lee en un proceso protegido: sin internet y sin poder cambiar tus archivos ni abrir programas. Tu sistema no tiene Landlock (Linux 5.13 o posterior, activado), así que ese proceso sí podría leer tus archivos.");
                     font_size: Estilo.letra_cuerpo;
                     color: Estilo.texto;
                     wrap: word_wrap;

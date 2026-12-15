@@ -9,6 +9,8 @@
 mod hijo;
 mod mensajes;
 mod proceso;
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg_attr(windows, path = "windows.rs")]
 #[cfg_attr(unix, path = "unix.rs")]
 mod sistema;
@@ -58,6 +60,29 @@ pub fn lanzar_en_crudo(t: &Taller, pdf: &std::fs::File) -> Option<(Box<dyn std::
     let l = sistema::lanzar(t, pdf)?;
     let numero = l.hijo.numero;
     Some((Box::new(l.hijo), l.canal.entrada, l.canal.salida, numero))
+}
+
+/// Hasta dónde llega el aislamiento en este equipo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Proteccion {
+    /// Sin red, sin escribir ni leer los archivos del usuario y sin abrir programas.
+    Completa,
+    /// Lo mismo, pero puede leer los archivos del usuario: Linux sin Landlock (núcleo anterior al 5.13 o desactivado).
+    LeeArchivos,
+}
+
+pub fn proteccion() -> Proteccion {
+    #[cfg(target_os = "linux")]
+    if linux::version_landlock() < 1 {
+        return Proteccion::LeeArchivos;
+    }
+    Proteccion::Completa
+}
+
+/// Para las pruebas del aislamiento: encierra este proceso como al proceso aislado, sin dejarle leer nada más.
+#[doc(hidden)]
+pub fn encerrar_sin_mas() -> bool {
+    sistema::encerrar(&[])
 }
 
 /// Está abierta la ventana principal. El instalador y el desinstalador lo miran antes de tocar los archivos.
