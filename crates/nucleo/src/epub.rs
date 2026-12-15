@@ -592,3 +592,93 @@ pub(crate) fn fecha_utc() -> String {
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", resto / 3600, resto % 3600 / 60, resto % 60)
 }
+
+/// El último repaso del EPUB ya escrito, antes de guardarlo: solo puede llevar los archivos que escribe la app (XHTML,
+/// OPF, NCX, CSS, JPEG y PNG), sin programas (`<script>`, atributos `on…`, `javascript:`), sin nada incrustado de fuera
+/// (`<iframe>`, `<object>`…) y con enlaces solo dentro del libro. Si no, no se guarda (`Error::Rechazado`). Vale
+/// también para el de páginas como imagen.
+pub fn revisar(ruta: &std::path::Path) -> Result<(), Error> {
+    use std::io::Read;
+    let malo = || Error::Rechazado;
+    let archivo = std::fs::File::open(ruta).map_err(|e| Error::Escritura(e.to_string()))?;
+    let mut z = zip::ZipArchive::new(std::io::BufReader::new(archivo)).map_err(|_| malo())?;
+    for i in 0..z.len() {
+        let entrada = z.by_index(i).map_err(|_| malo())?;
+        let nombre = entrada.name().map_err(|_| malo())?.into_owned();
+        let extension = nombre.rsplit_once('.').map_or("", |(_, e)| e);
+        if nombre.starts_with('/') || nombre.contains("..") || nombre.contains('\\') {
+            return Err(malo());
+        }
+        let mut datos = Vec::new();
+        entrada.take(1 << 30).read_to_end(&mut datos).map_err(|_| malo())?;
+        let bien = match extension {
+            _ if nombre == "mimetype" => datos == b"application/epub+zip",
+            "jpg" => datos.starts_with(&[0xFF, 0xD8, 0xFF]),
+            "png" => datos.starts_with(b"\x89PNG\r\n\x1a\n"),
+            "xhtml" | "opf" | "ncx" | "xml" => std::str::from_utf8(&datos).is_ok_and(marcado_limpio),
+            "css" => std::str::from_utf8(&datos).is_ok_and(|c| {
+                let c = c.to_ascii_lowercase();
+                !c.contains("url(") && !c.contains("@import") && !c.contains("expression(")
+            }),
+            _ => false,
+        };
+        if !bien {
+            return Err(malo());
+        }
+    }
+    Ok(())
+}
+
+/// XML sin programas, sin nada incrustado de fuera y con los enlaces dentro del libro. Mira solo las etiquetas: el
+/// texto del libro va escapado y puede decir lo que quiera.
+fn marcado_limpio(texto: &str) -> bool {
+    const PROHIBIDAS: [&str; 9] = ["script", "iframe", "object", "embed", "form", "frame", "applet", "base", "foreignobject"];
+    let t = texto.to_ascii_lowercase();
+    let mut resto = t.as_str();
+    while let Some(i) = resto.find('<') {
+        let Some(fin) = resto[i..].find('>') else { return false };
+        let etiqueta = &resto[i + 1..i + fin];
+        resto = &resto[i + fin + 1..];
+        if etiqueta.starts_with('?') {
+            continue; // <?xml ...?>
+        }
+        if let Some(declaracion) = etiqueta.strip_prefix('!') {
+            // Solo <!DOCTYPE html> y similares, sin entidades ni nada dentro
+            if !declaracion.starts_with("doctype") || declaracion.contains('[') {
+                return false;
+            }
+            continue;
+        }
+        let etiqueta = etiqueta.trim_start_matches('/').trim_end_matches('/');
+        let (nombre, mut atributos) = etiqueta.split_once(|c: char| c.is_ascii_whitespace()).unwrap_or((etiqueta, ""));
+        let nombre = nombre.rsplit(':').next().unwrap_or(nombre);
+        if PROHIBIDAS.contains(&nombre) {
+            return false;
+        }
+        // Cada atributo: nombre="valor" o nombre='valor'
+        loop {
+            atributos = atributos.trim_start();
+            if atributos.is_empty() {
+                break;
+            }
+            let Some((atributo, tras)) = atributos.split_once('=') else { return false };
+            let atributo = atributo.trim();
+            let tras = tras.trim_start();
+            let Some(comilla) = tras.chars().next().filter(|c| *c == '"' || *c == '\'') else { return false };
+            let Some((valor, despues)) = tras[1..].split_once(comilla) else { return false };
+            atributos = despues;
+            let local = atributo.rsplit(':').next().unwrap_or(atributo);
+            if local.starts_with("on") || local == "style" {
+                return false;
+            }
+            // Enlaces y recursos: dentro del libro (sin esquema, como `http:` o `javascript:`, ni rutas absolutas)
+            if matches!(local, "href" | "src" | "data" | "action" | "formaction" | "poster" | "background")
+                && (valor.contains(':') || valor.starts_with('/') || valor.contains('&'))
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+

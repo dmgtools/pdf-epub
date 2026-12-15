@@ -20,6 +20,14 @@ pub struct LibroFijo {
     pub marcadores: Vec<Marcador>,
 }
 
+impl LibroFijo {
+    /// Como [`crate::libro::Libro::comprobar`]: páginas repetidas o marcadores que apuntan fuera.
+    pub fn comprobar(&self) -> bool {
+        let mut ids = std::collections::HashSet::new();
+        self.paginas.iter().all(|p| ids.insert(p.id)) && self.marcadores.iter().all(|m| m.pagina < self.paginas.len())
+    }
+}
+
 fn nombre_pagina(i: usize) -> String {
     format!("p{:04}.xhtml", i + 1)
 }

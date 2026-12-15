@@ -61,6 +61,8 @@ pub enum Error {
     Detenido,
     /// No se ha podido crear el proceso aislado: sin él, el PDF no se abre.
     SinAislar,
+    /// Lo que ha devuelto el proceso aislado, o el EPUB que saldría, no es como tiene que ser: no se guarda.
+    Rechazado,
 }
 
 /// Qué límite supera un PDF.
@@ -87,6 +89,7 @@ impl std::fmt::Display for Error {
             Error::Limite(Limite::Tiempo) => write!(f, "la conversión supera el límite de tiempo"),
             Error::Detenido => write!(f, "el proceso que leía el PDF se ha cerrado antes de terminar"),
             Error::SinAislar => write!(f, "no se ha podido crear el proceso aislado en el que se abren los PDF"),
+            Error::Rechazado => write!(f, "lo que ha salido de leer el PDF no es válido y no se ha guardado: el PDF puede ser malicioso"),
         }
     }
 }
@@ -432,6 +435,16 @@ pub enum Leido {
     Fijo(fijo::LibroFijo),
 }
 
+impl Leido {
+    /// Que se pueda escribir tal cual: ver [`libro::Libro::comprobar`].
+    pub fn comprobar(&self) -> bool {
+        match self {
+            Leido::Texto { libro, .. } => libro.comprobar(),
+            Leido::Fijo(libro) => libro.comprobar(),
+        }
+    }
+}
+
 /// Quien lee el PDF: recibe su ruta y el encargo, cuenta por dónde va y para en cuanto se le dice. La app y la orden
 /// de terminal lo hacen en el proceso aislado; [`convertir`], aquí mismo.
 pub type Lector<'a> = dyn FnMut(&Path, &Encargo, &mut dyn FnMut(Evento), &(dyn Fn() -> bool + Sync)) -> Result<Leido, Error> + 'a;
@@ -512,7 +525,8 @@ fn convertir_hasta(
         }
     }
     let leido = match leer(ruta, &Encargo::nuevo(ruta, op), progreso, parar) {
-        Ok(l) => l,
+        Ok(l) if l.comprobar() => l,
+        Ok(_) => return Estado::Fallo(Error::Rechazado),
         Err(e) => return Estado::Fallo(e),
     };
     match leido {
@@ -655,7 +669,8 @@ pub fn leer_libro(
 /// Escribe el EPUB en `.epub.part` y lo renombra a `destino` (borra el parcial si algo falla o se cancela).
 fn escribir_seguro(destino: &Path, parar: &dyn Fn() -> bool, escribir: impl FnOnce(&Path) -> Result<(), Error>) -> Result<u64, Error> {
     let parcial = destino.with_extension("epub.part");
-    let r = escribir(&parcial).and_then(|()| {
+    // Antes de guardarlo, un último repaso del EPUB tal como ha quedado
+    let r = escribir(&parcial).and_then(|()| epub::revisar(&parcial)).and_then(|()| {
         if parar() {
             return Err(Error::Cancelado);
         }

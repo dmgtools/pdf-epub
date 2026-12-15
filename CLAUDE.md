@@ -34,7 +34,13 @@ en la tabla de estado de ese plan.
   directamente. `nucleo::convertir` es solo para las pruebas y los ejemplos. No hay modo sin
   aislar: si no se puede crear, el PDF no se abre (`Error::SinAislar`).
 - **El ejecutable es también el proceso aislado:** cada `main` empieza por `aislado::si_soy_el_aislado()`.
-- **Lo que devuelve no es de fiar:** el libro llega por partes y se comprueba (tamaños máximos, firma de cada imagen).
+- **Lo que devuelve no es de fiar:** el libro llega por partes y se repasa en tres pasos. 1) Cada imagen sale **sin
+  codificar** en cuanto se tiene (`nucleo::pdf::sacar_imagenes`) y la app la codifica (`Pixeles::codificar`): no se
+  lee ningún formato de imagen que venga de él. 2) `Leido::comprobar`: anclas, notas, capítulos e imágenes que
+  existen (las anclas van tal cual en un atributo: solo `t<n>` y `pag<n>`). 3) `epub::revisar`, antes de renombrar
+  el `.part`: solo los archivos que escribe la app, sin `<script>`, atributos `on…` ni enlaces fuera del libro. Si
+  algo falla, `Error::Rechazado` y no se guarda. Pruebas: `crates/nucleo/tests/repaso.rs` y las de `proceso.rs`.
+  Al cambiar el escritor del EPUB, que siga pasando `revisar` (si no, no se guarda ningún libro).
 - **Windows:** AppContainer estricto (LPAC) con un solo permiso, `registryRead`, sin el que no carga ONNX Runtime.
   Memoria: 2 GB más 1 GB por motor del OCR.
 - **Linux:** el proceso se encierra a sí mismo (`linux.rs`) antes de abrir el PDF: `no_new_privs`, memoria virtual

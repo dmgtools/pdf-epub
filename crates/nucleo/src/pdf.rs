@@ -3,10 +3,9 @@
 //! Las coordenadas se pasan a «desde arriba» (y = 0 arriba de la página), que es como se lee.
 
 use crate::Error;
-use crate::libro::{Formato, Imagen};
-use image::{DynamicImage, GenericImageView, ImageFormat};
+use crate::libro::{Formato, Imagen, Pixeles};
+use image::{DynamicImage, GenericImageView};
 use pdfium_render::prelude::*;
-use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 /// Trozo de una línea con el mismo estilo.
@@ -792,19 +791,42 @@ fn codificar(img: DynamicImage, op: OpcionesImagen, id: usize, pagina: usize) ->
     } else {
         img
     };
-    let (ancho, alto) = img.dimensions();
     let transparente = img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] < 250);
-    let mut datos = Vec::new();
-    let extension = if transparente || es_dibujo(&img) {
-        img.write_to(&mut Cursor::new(&mut datos), ImageFormat::Png).ok()?;
-        Formato::Png
-    } else {
-        let rgb = DynamicImage::ImageRgb8(img.to_rgb8());
-        let mut cod = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut datos, op.calidad_jpeg);
-        cod.encode_image(&rgb).ok()?;
-        Formato::Jpg
+    let formato = if transparente || es_dibujo(&img) { Formato::Png } else { Formato::Jpg };
+    guardar(img, formato, op.calidad_jpeg, id, pagina, false)
+}
+
+/// Lo que hace el proceso aislado con cada imagen: sacarla sin codificar en cuanto se tiene.
+type Salida = Box<dyn FnMut(Pixeles, Vec<u8>) + Send>;
+static SALIDA: std::sync::Mutex<Option<Salida>> = std::sync::Mutex::new(None);
+
+/// En el proceso aislado: a partir de aquí, cada imagen sale por `salida` sin codificar, en cuanto se tiene, y en el
+/// libro queda sin datos (ocupa mucho menos; la app la codifica al recibirla).
+pub fn sacar_imagenes(salida: Salida) {
+    if let Ok(mut s) = SALIDA.lock() {
+        *s = Some(salida);
+    }
+}
+
+/// La imagen, codificada en `formato` o, en el proceso aislado, enviada sin codificar.
+fn guardar(img: DynamicImage, formato: Formato, calidad: u8, id: usize, pagina: usize, portada: bool) -> Option<Imagen> {
+    let (ancho, alto) = img.dimensions();
+    let (canales, bytes) = match (formato, img) {
+        (Formato::Jpg, img) => (3, img.into_rgb8().into_raw()),
+        (Formato::Png, DynamicImage::ImageLuma8(i)) => (1, i.into_raw()),
+        (Formato::Png, DynamicImage::ImageLumaA8(i)) => (2, i.into_raw()),
+        (Formato::Png, DynamicImage::ImageRgb8(i)) => (3, i.into_raw()),
+        (Formato::Png, img) => (4, img.into_rgba8().into_raw()),
     };
-    Some(Imagen { id, datos, extension, ancho, alto, pagina, alt: None })
+    let pixeles = Pixeles { id, portada, ancho, alto, canales, formato, calidad };
+    let datos = match SALIDA.lock().ok()?.as_mut() {
+        Some(salida) => {
+            salida(pixeles, bytes);
+            Vec::new()
+        }
+        None => pixeles.codificar(&bytes)?,
+    };
+    Some(Imagen { id, datos, extension: formato, ancho, alto, pagina, alt: None })
 }
 
 /// Pocos colores distintos en una muestra: dibujo, esquema o texto (mejor PNG que JPEG).
@@ -1110,10 +1132,7 @@ fn renderizar_zona(pagina: &PdfPage, r: Region, lado: u32, calidad: u8) -> Optio
         return None;
     }
     let img = DynamicImage::ImageRgb8(lienzo.crop_imm(x0, y0, x1 - x0, y1 - y0).to_rgb8());
-    let (ancho, alto) = img.dimensions();
-    let mut datos = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut datos, calidad).encode_image(&img).ok()?;
-    Some(Imagen { id: 0, datos, extension: Formato::Jpg, ancho, alto, pagina: 1, alt: None })
+    guardar(img, Formato::Jpg, calidad, 0, 1, true)
 }
 
 /// Renderiza cada página entera como imagen (maquetación fija). `lado` es el lado mayor en píxeles.

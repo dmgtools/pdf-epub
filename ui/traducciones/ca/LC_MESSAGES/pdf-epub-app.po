@@ -655,6 +655,10 @@ msgid "No se ha podido crear el proceso protegido en el que se leen los PDF: vue
 msgstr "No s'ha pogut crear el procés protegit en què es llegeixen els PDF: torna a instal·lar l'app"
 
 #: ui/tema.slint
+msgid "Lo que ha salido de leer el PDF no es válido y no se ha guardado: el PDF puede ser malicioso"
+msgstr "El que ha sortit de llegir el PDF no és vàlid i no s'ha desat: el PDF pot ser maliciós"
+
+#: ui/tema.slint
 msgid "Elegir carpeta"
 msgstr "Tria una carpeta"
 

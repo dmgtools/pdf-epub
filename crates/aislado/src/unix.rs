@@ -32,6 +32,13 @@ impl Hijo {
     }
 }
 
+/// Soltarlo lo cierra, como en Windows (allí lo hace el objeto de trabajo).
+impl Drop for Hijo {
+    fn drop(&mut self) {
+        self.matar();
+    }
+}
+
 /// El proceso lanzado, con lo que tiene que saber para leer el PDF.
 pub struct Lanzado {
     pub hijo: Hijo,

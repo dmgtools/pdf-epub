@@ -294,6 +294,7 @@ fn resultado(a: &mut Archivo, estado: nucleo::Estado) -> Option<PathBuf> {
                 Error::Limite(Limite::Tiempo) => Motivo::LimiteTiempo,
                 Error::Detenido => Motivo::Detenido,
                 Error::SinAislar => Motivo::SinAislar,
+                Error::Rechazado => Motivo::Rechazado,
                 _ => Motivo::Otro,
             };
             a.detalle_error = texto.into();

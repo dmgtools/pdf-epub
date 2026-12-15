@@ -1,6 +1,6 @@
 //! Lo que se dicen los dos procesos. Cada mensaje lleva detrás, aparte, los bytes de una imagen.
 
-use nucleo::libro::{Capitulo, Imagen};
+use nucleo::libro::{Capitulo, Pixeles};
 use nucleo::{Encargo, Error, Leido};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::fs::File;
@@ -14,17 +14,17 @@ pub enum Orden {
     Leer { pdfium: PathBuf, encargo: Encargo, archivo: u64 },
 }
 
-/// Del proceso aislado al programa. El libro llega por partes: las imágenes y los capítulos, uno a uno, y al final
-/// lo demás, con sus listas vacías.
+/// Del proceso aislado al programa. El libro llega por partes: cada imagen sin codificar en cuanto se tiene, mientras
+/// lee; al final, los capítulos uno a uno y lo demás, con las imágenes sin datos y sin capítulos.
 #[derive(Serialize, Deserialize)]
 pub enum Respuesta {
     Avance { ocr: bool, pagina: u32, de: u32 },
-    /// Con sus bytes detrás, no dentro.
-    Portada(Imagen),
-    /// Una imagen del libro o, en el de páginas como imagen, una página. Con sus bytes detrás.
-    Imagen(Imagen),
+    /// Una imagen del libro (o la portada, o una página del de páginas como imagen), sin codificar. Con sus píxeles
+    /// detrás, no dentro.
+    Pixeles(Pixeles),
     Capitulo(Capitulo),
-    Leido(Leido),
+    /// En una caja: es mucho más grande que los demás.
+    Leido(Box<Leido>),
     Error(Error),
 }
 
@@ -32,8 +32,9 @@ pub enum Respuesta {
 const MAXIMO: u32 = 256 << 20;
 /// Y el propio mensaje. Menos, porque al leerlo ocupa varias veces más. Da para un capítulo enorme.
 const MAXIMO_MENSAJE: u32 = 64 << 20;
-/// Y todo junto, para un libro: muy por encima de cualquiera de verdad.
-pub const MAXIMO_TOTAL: u64 = 4 << 30;
+/// Y todo junto, para un libro: muy por encima de cualquiera de verdad (son píxeles sin comprimir, que el programa
+/// codifica según llegan: no los guarda).
+pub const MAXIMO_TOTAL: u64 = 256 << 30;
 
 /// Las dos tuberías por las que habla un proceso.
 pub struct Canal {
@@ -110,6 +111,7 @@ mod tests {
             Limite(L::Tiempo),
             Detenido,
             SinAislar,
+            Rechazado,
         ];
         for e in todos {
             let mut c = eco("errores", |c| c.enviar(&Respuesta::Error(e.clone()), b"detras").unwrap());

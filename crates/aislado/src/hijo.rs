@@ -4,6 +4,7 @@ use crate::mensajes::{Canal, Orden, Respuesta};
 use crate::sistema;
 use nucleo::{Encargo, Error, Evento, Leido};
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 #[cfg(not(target_os = "android"))]
 pub fn atender() {
@@ -17,22 +18,35 @@ pub fn atender_por(mut canal: Canal) {
     let Ok((Orden::Leer { pdfium, encargo, archivo }, _)) = canal.recibir::<Orden>() else { std::process::exit(103) };
     // Antes de abrir el PDF, encerrado del todo: si no se puede, no se abre
     let legibles: Vec<&Path> = std::iter::once(pdfium.as_path()).chain(encargo.carpeta_ocr.as_deref()).collect();
-    let leido = if sistema::encerrar(&legibles) { leer(&mut canal, &pdfium, &encargo, archivo) } else { Err(Error::SinAislar) };
+    let canal: Compartido = Arc::new(Mutex::new(canal));
+    let leido = if sistema::encerrar(&legibles) { leer(&canal, &pdfium, &encargo, archivo) } else { Err(Error::SinAislar) };
     if std::env::var_os("PDF_EPUB_DEPURAR").is_some()
         && let Ok(estado) = std::fs::read_to_string("/proc/self/status")
     {
         estado.lines().filter(|l| l.starts_with("VmPeak") || l.starts_with("VmHWM")).for_each(|l| eprintln!("{l}"));
     }
     let enviado = match leido {
-        Ok(leido) => enviar_libro(&mut canal, leido),
-        Err(e) => canal.enviar(&Respuesta::Error(e), &[]),
+        Ok(leido) => enviar_libro(&canal, leido),
+        Err(e) => enviar(&canal, &Respuesta::Error(e), &[]),
     };
     if enviado.is_err() {
         std::process::exit(104);
     }
 }
 
-fn leer(canal: &mut Canal, pdfium: &Path, encargo: &Encargo, archivo: u64) -> Result<Leido, Error> {
+/// Lo usan a la vez el avance, las imágenes y el final.
+type Compartido = Arc<Mutex<Canal>>;
+
+fn enviar(canal: &Compartido, r: &Respuesta, datos: &[u8]) -> std::io::Result<()> {
+    canal.lock().map_err(|_| std::io::Error::other("bloqueado"))?.enviar(r, datos)
+}
+
+fn leer(canal: &Compartido, pdfium: &Path, encargo: &Encargo, archivo: u64) -> Result<Leido, Error> {
+    // Cada imagen sale sin codificar en cuanto se tiene (si el programa ya no escucha, el proceso se cierra al final)
+    let salida = Arc::clone(canal);
+    nucleo::pdf::sacar_imagenes(Box::new(move |p, datos| {
+        let _ = enviar(&salida, &Respuesta::Pixeles(p), &datos);
+    }));
     let fuente = nucleo::pdf::Fuente::de_archivo(sistema::heredado(archivo).ok_or_else(|| Error::Lectura(String::new()))?);
     // En Android, PDFium va dentro del APK: se carga por su nombre
     #[cfg(target_os = "android")]
@@ -50,35 +64,18 @@ fn leer(canal: &mut Canal, pdfium: &Path, encargo: &Encargo, archivo: u64) -> Re
         };
         let n = |v: usize| u32::try_from(v).unwrap_or(u32::MAX);
         // Si el programa ya no escucha, el proceso se cierra al enviar el libro
-        let _ = canal.enviar(&Respuesta::Avance { ocr, pagina: n(pagina), de: n(de) }, &[]);
+        let _ = enviar(canal, &Respuesta::Avance { ocr, pagina: n(pagina), de: n(de) }, &[]);
     };
     // Cancelar o pasarse de tiempo lo decide el programa, que cierra este proceso
     nucleo::leer_libro(&pdfium, &fuente, encargo, &mut progreso, &|| false)
 }
 
-/// Las imágenes y los capítulos, uno a uno, y después lo demás.
-fn enviar_libro(canal: &mut Canal, mut leido: Leido) -> std::io::Result<()> {
-    let imagen = |canal: &mut Canal, portada: bool, mut im: nucleo::libro::Imagen| {
-        let datos = std::mem::take(&mut im.datos);
-        canal.enviar(&if portada { Respuesta::Portada(im) } else { Respuesta::Imagen(im) }, &datos)
-    };
-    match &mut leido {
-        Leido::Texto { libro, .. } => {
-            if let Some(p) = libro.portada.take() {
-                imagen(canal, true, p)?;
-            }
-            for im in std::mem::take(&mut libro.imagenes) {
-                imagen(canal, false, im)?;
-            }
-            for c in std::mem::take(&mut libro.capitulos) {
-                canal.enviar(&Respuesta::Capitulo(c), &[])?;
-            }
-        }
-        Leido::Fijo(libro) => {
-            for im in std::mem::take(&mut libro.paginas) {
-                imagen(canal, false, im)?;
-            }
+/// Los capítulos, uno a uno, y después lo demás (las imágenes ya han salido: aquí van sin datos).
+fn enviar_libro(canal: &Compartido, mut leido: Leido) -> std::io::Result<()> {
+    if let Leido::Texto { libro, .. } = &mut leido {
+        for c in std::mem::take(&mut libro.capitulos) {
+            enviar(canal, &Respuesta::Capitulo(c), &[])?;
         }
     }
-    canal.enviar(&Respuesta::Leido(leido), &[])
+    enviar(canal, &Respuesta::Leido(Box::new(leido)), &[])
 }

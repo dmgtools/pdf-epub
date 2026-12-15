@@ -52,6 +52,13 @@ impl Hijo {
     }
 }
 
+/// Soltarlo lo cierra, como en Windows y Linux.
+impl Drop for Hijo {
+    fn drop(&mut self) {
+        self.matar();
+    }
+}
+
 pub struct Lanzado {
     pub hijo: Hijo,
     pub canal: Canal,

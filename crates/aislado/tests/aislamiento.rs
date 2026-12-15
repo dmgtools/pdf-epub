@@ -102,7 +102,10 @@ mod dentro {
 
     pub fn intentar() {
         let mut linea = String::new();
-        let _ = std::io::stdin().lock().read_line(&mut linea);
+        // Sin nada que leer (el programa lo ha soltado sin pedirle nada), se acaba
+        if std::io::stdin().lock().read_line(&mut linea).unwrap_or(0) == 0 {
+            return;
+        }
         // Lo que manda `Taller::leer` no es una línea de estas: se queda ocupado, sin contestar nunca, para la prueba de
         // Cancelar
         let [testigo, tcp, udp, otro, programa, leer] = linea.trim().split('|').collect::<Vec<_>>()[..] else {
