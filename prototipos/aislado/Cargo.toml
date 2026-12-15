@@ -1,0 +1,27 @@
+[package]
+name = "prototipo-aislado"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Prototipo de la fase 0 del plan de igualar mejoras: abrir un PDF y pasar el OCR en un proceso aislado.
+# Fuera del workspace principal.
+[workspace]
+
+[dependencies]
+nucleo = { path = "../../crates/nucleo" }
+pdfium-render = "0.9.7"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+landlock = "0.4.8"
+seccompiler = "0.5.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_System_LibraryLoader", "Win32_Networking_WinSock"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

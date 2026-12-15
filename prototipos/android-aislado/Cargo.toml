@@ -1,0 +1,25 @@
+[package]
+name = "prototipo-android-aislado"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Prototipo de la fase 0 del plan de igualar mejoras: un servicio de Android con isolatedProcess que abre un PDF
+# recibido por un descriptor y carga ONNX Runtime. Fuera del workspace principal.
+[workspace]
+
+[lib]
+name = "protoaislado"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21"
+libc = "0.2"
+pdfium-render = "0.9.7"
+ort = { git = "https://github.com/pykeio/ort", rev = "2092bf40d07032e2eec459e0942a953e97153a88", default-features = false, features = ["load-dynamic"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"

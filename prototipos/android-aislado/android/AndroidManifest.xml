@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.danimagan.prototipoaislado"
+    android:versionCode="1"
+    android:versionName="0.0.0">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <application android:label="Prototipo aislado" android:extractNativeLibs="false">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- El proceso aislado: otro usuario, sin permisos (ni los de arriba), sin red ni archivos -->
+        <service android:name=".Aislado" android:isolatedProcess="true" android:exported="false" android:process=":aislado" />
+    </application>
+</manifest>

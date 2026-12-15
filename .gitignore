@@ -31,3 +31,4 @@ __pycache__/
 
 # Paquetes (packaging/)
 /dist/
+/prototipos/android-aislado/build/
