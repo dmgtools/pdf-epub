@@ -1,7 +1,7 @@
 # Conversor PDF a EPUB (pdf->epub): reglas del proyecto
 
-App en **Rust** para Windows, Linux y Android que convierte PDF a EPUB sin conexión. El plan por fases está
-fuera del repositorio, en la carpeta padre: `../pdf-epub-plan.md`. Al terminar cada fase, su resultado se anota
+App en **Rust** para Windows, Linux y Android que convierte PDF a EPUB sin conexión. El plan por fases no se
+sube al repositorio: está en `privado/pdf-epub-plan.md`. Al terminar cada fase, su resultado se anota
 en la tabla de estado de ese plan.
 
 ## Nombres
