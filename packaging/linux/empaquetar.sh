@@ -99,7 +99,7 @@ description: |
   Conversor PDF a EPUB: convierte libros en PDF a EPUB sin conexión.
   Converteix llibres en PDF a EPUB sense connexió. Converts PDF books to EPUB offline.
 vendor: dmgtools
-homepage: https://github.com/danimagan/pdf-epub
+homepage: https://github.com/dmgtools/pdf-epub
 license: MIT
 contents:
   - src: $APP

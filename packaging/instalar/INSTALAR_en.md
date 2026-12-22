@@ -104,7 +104,7 @@ minisign -Vm <file> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk
 Build provenance attestation (it proves the repository’s GitHub Actions workflow built it), with the [GitHub CLI](https://github.com/cli/cli):
 
 ```bash
-gh attestation verify <file> -R danimagan/pdf-epub
+gh attestation verify <file> -R dmgtools/pdf-epub
 ```
 
 APK: the certificate’s SHA-256 fingerprint, as shown by `apksigner verify --print-certs` ([apksigner](https://android.googlesource.com/platform/tools/apksig)), must be:
@@ -113,4 +113,4 @@ APK: the certificate’s SHA-256 fingerprint, as shown by `apksigner verify --pr
 58:13:33:21:8E:A0:86:78:11:EB:9E:93:C7:CA:6B:DF:3F:74:C6:60:7F:8F:C9:F1:15:3D:B0:37:7E:38:BA:55
 ```
 
-More information: https://github.com/danimagan/pdf-epub
+More information: https://github.com/dmgtools/pdf-epub

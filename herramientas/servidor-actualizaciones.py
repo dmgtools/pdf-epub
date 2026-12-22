@@ -5,16 +5,16 @@ Uso: python3 -I herramientas/servidor-actualizaciones.py <carpeta> [puerto] [--m
 
 <carpeta>/v<versión>/ tiene los archivos de cada versión (el archivo de la app, su .minisig y SHA256SUMS.txt).
 Responde como GitHub:
-  /repos/danimagan/pdf-epub/releases/latest                 la versión más alta, en JSON
-  /danimagan/pdf-epub/releases/download/v<versión>/<archivo>  el archivo
-  /danimagan/pdf-epub/releases/tag/v<versión>                 una página sencilla
+  /repos/dmgtools/pdf-epub/releases/latest                 la versión más alta, en JSON
+  /dmgtools/pdf-epub/releases/download/v<versión>/<archivo>  el archivo
+  /dmgtools/pdf-epub/releases/tag/v<versión>                 una página sencilla
 Las direcciones del JSON usan el Host de la petición: valen igual desde este equipo (127.0.0.1) y desde el emulador
 de Android (10.0.2.2). Con --manipular, cambia un byte en medio de cada archivo de la app (no de las firmas ni de
 SHA256SUMS.txt): el actualizador tiene que rechazarlo.
 """
 import http.server, json, pathlib, sys, urllib.parse
 
-REPO = "danimagan/pdf-epub"
+REPO = "dmgtools/pdf-epub"
 CARPETA = pathlib.Path(sys.argv[1]).resolve()
 PUERTO = int(next((a for a in sys.argv[2:] if a.isdigit()), "8765"))
 MANIPULAR = "--manipular" in sys.argv

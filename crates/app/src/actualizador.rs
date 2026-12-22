@@ -31,7 +31,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-pub const REPOSITORIO: &str = "danimagan/pdf-epub";
+pub const REPOSITORIO: &str = "dmgtools/pdf-epub";
 
 /// Clave pública minisign de las versiones publicadas. La secreta solo está en un *secret* de GitHub Actions y en la
 /// copia del autor; nunca en el repositorio.
@@ -507,15 +507,15 @@ mod pruebas {
 
     const JSON: &str = r#"{
         "tag_name": "v0.9.1",
-        "html_url": "https://github.com/danimagan/pdf-epub/releases/tag/v0.9.1",
+        "html_url": "https://github.com/dmgtools/pdf-epub/releases/tag/v0.9.1",
         "body": "Novedades",
         "assets": [
             {"name": "pdf-epub_0.9.1_amd64.deb", "size": 1000,
-             "browser_download_url": "https://github.com/danimagan/pdf-epub/releases/download/v0.9.1/pdf-epub_0.9.1_amd64.deb"},
+             "browser_download_url": "https://github.com/dmgtools/pdf-epub/releases/download/v0.9.1/pdf-epub_0.9.1_amd64.deb"},
             {"name": "pdf-epub_0.9.1_amd64.deb.minisig", "size": 300,
-             "browser_download_url": "https://github.com/danimagan/pdf-epub/releases/download/v0.9.1/pdf-epub_0.9.1_amd64.deb.minisig"},
+             "browser_download_url": "https://github.com/dmgtools/pdf-epub/releases/download/v0.9.1/pdf-epub_0.9.1_amd64.deb.minisig"},
             {"name": "SHA256SUMS.txt", "size": 500,
-             "browser_download_url": "https://github.com/danimagan/pdf-epub/releases/download/v0.9.1/SHA256SUMS.txt"},
+             "browser_download_url": "https://github.com/dmgtools/pdf-epub/releases/download/v0.9.1/SHA256SUMS.txt"},
             {"name": "pdf-epub-0.9.1-1.x86_64.rpm", "size": 1000,
              "browser_download_url": "https://ejemplo.com/pdf-epub-0.9.1-1.x86_64.rpm"}
         ]
@@ -526,7 +526,7 @@ mod pruebas {
         let o = Origen::github();
         let p = leer_publicacion(JSON, &Instalacion::Deb, &o).unwrap();
         assert_eq!(p.version, Version(0, 9, 1));
-        assert_eq!(p.pagina, "https://github.com/danimagan/pdf-epub/releases/tag/v0.9.1");
+        assert_eq!(p.pagina, "https://github.com/dmgtools/pdf-epub/releases/tag/v0.9.1");
         if cfg!(target_arch = "x86_64") {
             assert!(p.completa());
             assert_eq!(p.archivo.as_ref().unwrap().tamano, 1000);
@@ -546,11 +546,11 @@ mod pruebas {
         assert!(leer_publicacion(r#"{"tag_name": "nightly"}"#, &Instalacion::Deb, &o).is_err());
         // Sin página o con una de otro sitio: la de las versiones del repositorio
         let p = leer_publicacion(r#"{"tag_name": "v2.0.0", "html_url": "https://malo.com/"}"#, &Instalacion::Deb, &o).unwrap();
-        assert_eq!(p.pagina, "https://github.com/danimagan/pdf-epub/releases");
+        assert_eq!(p.pagina, "https://github.com/dmgtools/pdf-epub/releases");
         assert!(p.archivo.is_none());
         // Un nombre con ruta no se acepta aunque la dirección sea buena
         let j = r#"{"tag_name": "v2.0.0", "assets": [{"name": "../x.deb",
-            "browser_download_url": "https://github.com/danimagan/pdf-epub/releases/download/v2.0.0/../x.deb"}]}"#;
+            "browser_download_url": "https://github.com/dmgtools/pdf-epub/releases/download/v2.0.0/../x.deb"}]}"#;
         assert!(leer_publicacion(j, &Instalacion::Deb, &o).unwrap().archivo.is_none());
     }
 

@@ -1,10 +1,10 @@
 [Castellano](README.md) · **Català** · [English](README_en.md)
 
-[![Versió](https://img.shields.io/github/v/release/danimagan/pdf-epub?label=versi%C3%B3&color=blue)](https://github.com/danimagan/pdf-epub/releases/latest)
+[![Versió](https://img.shields.io/github/v/release/dmgtools/pdf-epub?label=versi%C3%B3&color=blue)](https://github.com/dmgtools/pdf-epub/releases/latest)
 [![Llicència: MIT](https://img.shields.io/badge/llic%C3%A8ncia-MIT-green)](LICENSE)
 [![Plataformes: Windows, Linux i Android](https://img.shields.io/badge/plataformes-Windows%20%C2%B7%20Linux%20%C2%B7%20Android-lightgrey)](#-baixades)
-[![Estat de la compilació](https://img.shields.io/github/actions/workflow/status/danimagan/pdf-epub/compilar.yml?label=compilaci%C3%B3)](https://github.com/danimagan/pdf-epub/actions/workflows/compilar.yml)
-[![Estat de les proves](https://img.shields.io/github/actions/workflow/status/danimagan/pdf-epub/pruebas.yml?branch=main&label=proves)](https://github.com/danimagan/pdf-epub/actions/workflows/pruebas.yml)
+[![Estat de la compilació](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/compilar.yml?label=compilaci%C3%B3)](https://github.com/dmgtools/pdf-epub/actions/workflows/compilar.yml)
+[![Estat de les proves](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/pruebas.yml?branch=main&label=proves)](https://github.com/dmgtools/pdf-epub/actions/workflows/pruebas.yml)
 
 # 📖 Conversor PDF a EPUB
 
@@ -15,25 +15,25 @@ Converteix els teus PDF en llibres electrònics **EPUB** al teu propi equip, **s
 ## 📥 Baixades
 
 <!--
-  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.0.4 a la carpeta i 1.0.4 al nom de
+  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.0.5 a la carpeta i 1.0.5 al nom de
   cada fitxer). En publicar cada versió nova cal canviar-los aquí i a README.md i README_en.md.
 -->
 
 | Sistema | Baixada | Per a qui | S'actualitza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-windows-x64-instalador.exe) | **Instal·lador** (el recomanat).<br>Sense permisos d'administrador | ✅ |
-| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-windows-x64-portable.zip) | **Portable**: sense instal·lar,<br>descomprimir i obrir | ❌ Avisa |
-| 🐧 **Linux**<br>64 bits | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub_1.0.4_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
-| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky i RHEL 9+, openSUSE | ✅ |
-| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-x86_64.AppImage) | Qualsevol distribució amb<br>glibc 2.34+, sense instal·lar | ✅ |
-| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-linux-x86_64.tar.gz) | Sense instal·lar:<br>descomprimir i obrir | ❌ Avisa |
-| 🤖 **Android**<br>9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-android-arm64.apk) | Mòbils i tauletes<br>(arm64) | ✅ |
+| 🪟 **Windows**<br>10 i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-instalador.exe) | **Instal·lador** (el recomanat).<br>Sense permisos d'administrador | ✅ |
+| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-portable.zip) | **Portable**: sense instal·lar,<br>descomprimir i obrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub_1.0.5_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky i RHEL 9+, openSUSE | ✅ |
+| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-x86_64.AppImage) | Qualsevol distribució amb<br>glibc 2.34+, sense instal·lar | ✅ |
+| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-linux-x86_64.tar.gz) | Sense instal·lar:<br>descomprimir i obrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-android-arm64.apk) | Mòbils i tauletes<br>(arm64) | ✅ |
 
 > 💡 **Consell**
 >
 > No saps quin triar? A Windows, l'**instal·lador**; a Ubuntu o Linux Mint, el **.deb**; al mòbil, l'**APK**.
 
-Tots els fitxers, amb les seves sumes, les seves signatures i les instruccions d'instal·lació (`INSTALAR-<versió>_ca.txt`), són a la [pàgina de l'última versió](https://github.com/danimagan/pdf-epub/releases/latest).
+Tots els fitxers, amb les seves sumes, les seves signatures i les instruccions d'instal·lació (`INSTALAR-<versió>_ca.txt`), són a la [pàgina de l'última versió](https://github.com/dmgtools/pdf-epub/releases/latest).
 
 ## 🧩 Instal·lar
 
@@ -140,7 +140,7 @@ S'obre amb l'engranatge de dalt a la dreta. Els canvis es desen a l'instant i l'
 - **L'actualitzador només instal·la** si coincideixen la suma SHA-256 i la signatura [minisign](https://github.com/jedisct1/minisign) de la baixada.
 - **Un PDF maliciós gairebé no pot fer res:** l'app no executa JavaScript, no obre els adjunts, no copia els enllaços externs i l'EPUB surt net (text i imatges nous). L'únic risc real és un PDF fet per a una fallada de [PDFium](https://pdfium.googlesource.com/pdfium/) encara sense corregir: mantén l'app al dia i, amb PDF d'origen dubtós, tria *Configuració › Seguretat › Límits de cada PDF › Estrictes*. Més detalls a [SECURITY_ca.md](SECURITY_ca.md#-pdf-maliciosos).
 
-Per comprovar tu mateix una baixada, amb [minisign](https://github.com/jedisct1/minisign) i la [CLI de GitHub](https://github.com/cli/cli) (`SHA256SUMS.txt` i els `.minisig` són a la [Release](https://github.com/danimagan/pdf-epub/releases/latest)):
+Per comprovar tu mateix una baixada, amb [minisign](https://github.com/jedisct1/minisign) i la [CLI de GitHub](https://github.com/cli/cli) (`SHA256SUMS.txt` i els `.minisig` són a la [Release](https://github.com/dmgtools/pdf-epub/releases/latest)):
 
 ```powershell
 Get-FileHash .\<fitxer> -Algorithm SHA256      # Windows: compara-la amb la de SHA256SUMS.txt
@@ -149,7 +149,8 @@ Get-FileHash .\<fitxer> -Algorithm SHA256      # Windows: compara-la amb la de S
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing   # Linux
 minisign -Vm <fitxer> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk
-gh attestation verify <fitxer> -R danimagan/pdf-epub
+gh attestation verify <fitxer> -R dmgtools/pdf-epub
+gh attestation verify <fitxer> --owner danimagan      # fins a la 1.0.4, publicades al compte anterior
 ```
 
 Per avisar d'un problema de seguretat, mira [SECURITY_ca.md](SECURITY_ca.md).

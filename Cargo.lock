@@ -2997,7 +2997,7 @@ dependencies = [
 
 [[package]]
 name = "nucleo"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "image",
  "ort",
@@ -3551,14 +3551,14 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "pdf-epub"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "nucleo",
 ]
 
 [[package]]
 name = "pdf-epub-app"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "arboard",
  "i-slint-backend-testing",
