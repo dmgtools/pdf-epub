@@ -6,7 +6,7 @@
 #   herramientas/notas-release.sh <versión> <propietario/repositorio>    (desde la raíz del repositorio)
 #
 # Lo usa el workflow al crear la Release; también sirve para rehacer las notas de una ya publicada:
-#   herramientas/notas-release.sh 1.0.1 danimagan/pdf-epub > notas.md && gh release edit v1.0.1 --notes-file notas.md
+#   herramientas/notas-release.sh 1.0.1 dmgtools/pdf-epub > notas.md && gh release edit v1.0.1 --notes-file notas.md
 #
 # Los botones de descarga son los mismos del README (README.md, tabla «Descargar»): si cambian allí, cambiarlos aquí.
 set -euo pipefail

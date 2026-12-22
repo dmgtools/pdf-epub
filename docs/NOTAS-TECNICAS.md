@@ -93,7 +93,7 @@ Necesita los *secrets* `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYS
 ## 🔁 El actualizador
 
 1. `paquete.rs` sabe cómo está instalada la app por el archivo `instalacion` junto al ejecutable (`instalador`, `portable`, `deb`, `rpm`, `tar.gz`), por `$APPIMAGE` o por ser Android.
-2. Al abrirse (como mucho cada 24 horas, si está activado) o con «Buscar ahora», pide `https://api.github.com/repos/danimagan/pdf-epub/releases/latest`.
+2. Al abrirse (como mucho cada 24 horas, si está activado) o con «Buscar ahora», pide `https://api.github.com/repos/dmgtools/pdf-epub/releases/latest`.
 3. Al pulsar «Actualizar», descarga `SHA256SUMS.txt`, la firma y el archivo de su sistema, y solo sigue si coinciden la suma, la firma (clave pública en `CLAVE_PUBLICA`, `actualizador.rs`) y el nombre firmado.
 4. Instala: Windows, el instalador en silencio con `/REABRIR=1` (conserva el idioma de la app); `.deb` y `.rpm`, el gestor de paquetes con `pkexec`; [AppImage](https://github.com/AppImage/AppImageSpec), sustituyendo el archivo; Android, el instalador del sistema. La portable y el `.tar.gz` solo avisan.
 

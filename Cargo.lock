@@ -157,7 +157,7 @@ dependencies = [
 
 [[package]]
 name = "aislado"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "landlock",
  "libc",
@@ -3002,7 +3002,7 @@ dependencies = [
 
 [[package]]
 name = "nucleo"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "image",
  "ort",
@@ -3551,7 +3551,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-epub"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "aislado",
  "nucleo",
@@ -3559,7 +3559,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-epub-app"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "aislado",
  "arboard",

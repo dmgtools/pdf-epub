@@ -1,10 +1,10 @@
 **Castellano** · [Català](README_ca.md) · [English](README_en.md)
 
-[![Versión](https://img.shields.io/github/v/release/danimagan/pdf-epub?label=versi%C3%B3n&color=blue)](https://github.com/danimagan/pdf-epub/releases/latest)
+[![Versión](https://img.shields.io/github/v/release/dmgtools/pdf-epub?label=versi%C3%B3n&color=blue)](https://github.com/dmgtools/pdf-epub/releases/latest)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![Plataformas: Windows, Linux y Android](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20Linux%20%C2%B7%20Android-lightgrey)](#-descargar)
-[![Estado de la compilación](https://img.shields.io/github/actions/workflow/status/danimagan/pdf-epub/compilar.yml?label=compilaci%C3%B3n)](https://github.com/danimagan/pdf-epub/actions/workflows/compilar.yml)
-[![Estado de las pruebas](https://img.shields.io/github/actions/workflow/status/danimagan/pdf-epub/pruebas.yml?branch=main&label=pruebas)](https://github.com/danimagan/pdf-epub/actions/workflows/pruebas.yml)
+[![Estado de la compilación](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/compilar.yml?label=compilaci%C3%B3n)](https://github.com/dmgtools/pdf-epub/actions/workflows/compilar.yml)
+[![Estado de las pruebas](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/pruebas.yml?branch=main&label=pruebas)](https://github.com/dmgtools/pdf-epub/actions/workflows/pruebas.yml)
 
 # 📖 Conversor PDF a EPUB
 
@@ -15,25 +15,25 @@ Convierte tus PDF en libros electrónicos **EPUB** en tu propio equipo, **sin co
 ## 📥 Descargar
 
 <!--
-  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.0.4 en la carpeta y 1.0.4 en el
+  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.0.5 en la carpeta y 1.0.5 en el
   nombre de cada archivo). Al publicar cada versión nueva hay que cambiarlos aquí y en README_ca.md y README_en.md.
 -->
 
 | Sistema | Descarga | Para quién | Se actualiza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
-| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
-| 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub_1.0.4_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
-| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
-| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-x86_64.AppImage) | Cualquier distribución<br>con glibc 2.34+, sin instalar | ✅ |
-| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-linux-x86_64.tar.gz) | Sin instalar:<br>descomprimir y abrir | ❌ Avisa |
-| 🤖 **Android**<br>9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.4/pdf-epub-1.0.4-android-arm64.apk) | Móviles y tabletas<br>(arm64) | ✅ |
+| 🪟 **Windows**<br>10 y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
+| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub_1.0.5_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
+| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-x86_64.AppImage) | Cualquier distribución<br>con glibc 2.34+, sin instalar | ✅ |
+| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-linux-x86_64.tar.gz) | Sin instalar:<br>descomprimir y abrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-android-arm64.apk) | Móviles y tabletas<br>(arm64) | ✅ |
 
 > 💡 **Consejo**
 >
 > ¿No sabes cuál elegir? En Windows, el **instalador**; en Ubuntu o Linux Mint, el **.deb**; en el móvil, el **APK**.
 
-Todos los archivos, con sus sumas, sus firmas y las instrucciones de instalación (`INSTALAR-<versión>.txt`), están en la [página de la última versión](https://github.com/danimagan/pdf-epub/releases/latest).
+Todos los archivos, con sus sumas, sus firmas y las instrucciones de instalación (`INSTALAR-<versión>.txt`), están en la [página de la última versión](https://github.com/dmgtools/pdf-epub/releases/latest).
 
 ## 🧩 Instalar
 
@@ -140,7 +140,7 @@ Se abre con el engranaje de arriba a la derecha. Los cambios se guardan al momen
 - **El actualizador solo instala** si coinciden la suma SHA-256 y la firma [minisign](https://github.com/jedisct1/minisign) de la descarga.
 - **Un PDF malicioso apenas puede hacer nada:** la app no ejecuta JavaScript, no abre los adjuntos, no copia los enlaces externos y el EPUB sale limpio (texto e imágenes nuevos). El único riesgo real es un PDF hecho para un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/) aún sin corregir: mantén la app al día y, con PDF de origen dudoso, elige *Configuración › Seguridad › Límites de cada PDF › Estrictos*. Más detalles en [SECURITY.md](SECURITY.md#-pdf-maliciosos).
 
-Para comprobar tú una descarga, con [minisign](https://github.com/jedisct1/minisign) y la [CLI de GitHub](https://github.com/cli/cli) (`SHA256SUMS.txt` y los `.minisig` están en la [Release](https://github.com/danimagan/pdf-epub/releases/latest)):
+Para comprobar tú una descarga, con [minisign](https://github.com/jedisct1/minisign) y la [CLI de GitHub](https://github.com/cli/cli) (`SHA256SUMS.txt` y los `.minisig` están en la [Release](https://github.com/dmgtools/pdf-epub/releases/latest)):
 
 ```powershell
 Get-FileHash .\<archivo> -Algorithm SHA256     # Windows: compárala con la de SHA256SUMS.txt
@@ -149,7 +149,8 @@ Get-FileHash .\<archivo> -Algorithm SHA256     # Windows: compárala con la de S
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing   # Linux
 minisign -Vm <archivo> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk
-gh attestation verify <archivo> -R danimagan/pdf-epub
+gh attestation verify <archivo> -R dmgtools/pdf-epub
+gh attestation verify <archivo> --owner danimagan      # hasta la 1.0.4, publicadas en la cuenta anterior
 ```
 
 Para avisar de un problema de seguridad, mira [SECURITY.md](SECURITY.md).

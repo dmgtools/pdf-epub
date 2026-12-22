@@ -10,7 +10,7 @@ en la tabla de estado de ese plan.
 - Nombre corto: **«pdf->epub»** en el menú contextual, en Linux y en Android (etiqueta de «Abrir con» y nombre
   bajo el icono). En los **accesos directos de Windows** es **«pdf→epub»** (con la flecha U+2192), porque los
   nombres de archivo de Windows no admiten `>`.
-- Repositorio `danimagan/pdf-epub`; orden de terminal y ejecutable `pdf-epub`.
+- Repositorio `dmgtools/pdf-epub`; orden de terminal y ejecutable `pdf-epub`.
 
 ## Tres idiomas: castellano (principal), catalán e inglés
 

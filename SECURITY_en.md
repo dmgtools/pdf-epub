@@ -2,7 +2,7 @@
 
 # 🔒 Security policy
 
-For **Conversor PDF a EPUB** (**pdf->epub**): the Windows, Linux and Android app, the `pdf-epub` command and the files in the [Releases](https://github.com/danimagan/pdf-epub/releases).
+For **Conversor PDF a EPUB** (**pdf->epub**): the Windows, Linux and Android app, the `pdf-epub` command and the files in the [Releases](https://github.com/dmgtools/pdf-epub/releases).
 
 ## 📌 Supported versions
 
@@ -13,7 +13,7 @@ For **Conversor PDF a EPUB** (**pdf->epub**): the Windows, Linux and Android app
 
 ## 📣 How to report a vulnerability
 
-Use **[GitHub private reporting](https://github.com/danimagan/pdf-epub/security/advisories/new)** (*Security › Report a vulnerability* tab). It is the only channel: there is no email for this. Explain what happens, with which version and system, and how to reproduce it. If a PDF is needed, describe how to generate it; don’t attach copyrighted books or personal documents.
+Use **[GitHub private reporting](https://github.com/dmgtools/pdf-epub/security/advisories/new)** (*Security › Report a vulnerability* tab). It is the only channel: there is no email for this. Explain what happens, with which version and system, and how to reproduce it. If a PDF is needed, describe how to generate it; don’t attach copyrighted books or personal documents.
 
 > [!CAUTION]
 > Don’t publish the details in an issue, a comment or a discussion until it is fixed.
@@ -31,7 +31,7 @@ Once fixed, a new version will be released and, if appropriate, a security advis
 
 | Check | What it prevents |
 |---|---|
-| It only downloads from `https://github.com/danimagan/pdf-epub/releases/download/`, over HTTPS, with file names without paths and at most 5 redirects | Downloads from elsewhere or writing outside its folder |
+| It only downloads from `https://github.com/dmgtools/pdf-epub/releases/download/`, over HTTPS, with file names without paths and at most 5 redirects | Downloads from elsewhere or writing outside its folder |
 | Size limits (GitHub response, checksums, signature and file) | Filling up memory or disk |
 | The SHA-256 checksum must match `SHA256SUMS.txt` | Corrupted or altered downloads |
 | The [minisign](https://github.com/jedisct1/minisign) signature must be valid with the public key built into the app (checked with [minisign-verify](https://github.com/jedisct1/rust-minisign-verify)) | A tampered Release, even if the checksums are changed too |
@@ -73,7 +73,7 @@ Each Release carries `SHA256SUMS.txt`, one `<file>.minisig` per file and a build
 |---|---|---|
 | SHA-256 checksum | That the file arrived whole and unchanged | Windows: `Get-FileHash .\<file> -Algorithm SHA256` · Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing` |
 | [minisign](https://github.com/jedisct1/minisign) signature | That the project key signed it | `minisign -Vm <file> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk` |
-| Build provenance attestation, with the [GitHub CLI](https://github.com/cli/cli) | That this repository’s GitHub Actions workflow built it | `gh attestation verify <file> -R danimagan/pdf-epub` |
+| Build provenance attestation, with the [GitHub CLI](https://github.com/cli/cli) | That this repository’s GitHub Actions workflow built it | `gh attestation verify <file> -R dmgtools/pdf-epub` |
 
 [minisign](https://github.com/jedisct1/minisign) public key: `RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk`
 

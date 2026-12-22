@@ -93,7 +93,7 @@ It needs the `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` and 
 ## 🔁 The updater
 
 1. `paquete.rs` knows how the app is installed from the `instalacion` file next to the executable (`instalador`, `portable`, `deb`, `rpm`, `tar.gz`), from `$APPIMAGE` or by being Android.
-2. On startup (at most every 24 hours, if enabled) or with “Check now”, it requests `https://api.github.com/repos/danimagan/pdf-epub/releases/latest`.
+2. On startup (at most every 24 hours, if enabled) or with “Check now”, it requests `https://api.github.com/repos/dmgtools/pdf-epub/releases/latest`.
 3. When you click “Update”, it downloads `SHA256SUMS.txt`, the signature and the file for its system, and only goes on if the checksum, the signature (public key in `CLAVE_PUBLICA`, `actualizador.rs`) and the signed name match.
 4. It installs: Windows, the installer silently with `/REABRIR=1` (keeps the app language); `.deb` and `.rpm`, the package manager with `pkexec`; [AppImage](https://github.com/AppImage/AppImageSpec), by replacing the file; Android, the system installer. The portable version and the `.tar.gz` only notify.
 

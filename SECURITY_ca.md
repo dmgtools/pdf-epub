@@ -2,7 +2,7 @@
 
 # 🔒 Política de seguretat
 
-Per al **Conversor PDF a EPUB** (**pdf->epub**): l'app de Windows, Linux i Android, l'ordre `pdf-epub` i els fitxers de les [Releases](https://github.com/danimagan/pdf-epub/releases).
+Per al **Conversor PDF a EPUB** (**pdf->epub**): l'app de Windows, Linux i Android, l'ordre `pdf-epub` i els fitxers de les [Releases](https://github.com/dmgtools/pdf-epub/releases).
 
 ## 📌 Versions amb suport
 
@@ -13,7 +13,7 @@ Per al **Conversor PDF a EPUB** (**pdf->epub**): l'app de Windows, Linux i Andro
 
 ## 📣 Com informar d'una vulnerabilitat
 
-Fes servir l'**[informe privat de GitHub](https://github.com/danimagan/pdf-epub/security/advisories/new)** (pestanya *Security › Report a vulnerability*). És l'únic canal: no hi ha cap correu per a això. Explica què passa, amb quina versió i sistema, i com reproduir-ho. Si cal un PDF, descriu com generar-lo; no hi adjuntis llibres amb drets d'autor ni documents personals.
+Fes servir l'**[informe privat de GitHub](https://github.com/dmgtools/pdf-epub/security/advisories/new)** (pestanya *Security › Report a vulnerability*). És l'únic canal: no hi ha cap correu per a això. Explica què passa, amb quina versió i sistema, i com reproduir-ho. Si cal un PDF, descriu com generar-lo; no hi adjuntis llibres amb drets d'autor ni documents personals.
 
 > 🛑 **Compte**
 >
@@ -32,7 +32,7 @@ Quan es corregeixi, sortirà una versió nova i, si escau, un avís de seguretat
 
 | Comprovació | Què evita |
 |---|---|
-| Només baixa de `https://github.com/danimagan/pdf-epub/releases/download/`, per HTTPS, amb noms sense camins i com a molt 5 redireccions | Baixades d'un altre lloc o escriptura fora de la seva carpeta |
+| Només baixa de `https://github.com/dmgtools/pdf-epub/releases/download/`, per HTTPS, amb noms sense camins i com a molt 5 redireccions | Baixades d'un altre lloc o escriptura fora de la seva carpeta |
 | Límits de mida (resposta de GitHub, sumes, signatura i fitxer) | Omplir la memòria o el disc |
 | La suma SHA-256 ha de coincidir amb `SHA256SUMS.txt` | Baixades corruptes o canviades |
 | La signatura [minisign](https://github.com/jedisct1/minisign) ha de ser vàlida amb la clau pública que porta l'app (comprovada amb [minisign-verify](https://github.com/jedisct1/rust-minisign-verify)) | Una Release manipulada, encara que també se'n canviïn les sumes |
@@ -76,7 +76,7 @@ Cada Release porta `SHA256SUMS.txt`, un `<fitxer>.minisig` per fitxer i una ates
 |---|---|---|
 | Suma SHA-256 | Que el fitxer ha arribat sencer i sense canvis | Windows: `Get-FileHash .\<fitxer> -Algorithm SHA256` · Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing` |
 | Signatura [minisign](https://github.com/jedisct1/minisign) | Que el va signar la clau del projecte | `minisign -Vm <fitxer> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk` |
-| Atestació de procedència, amb la [CLI de GitHub](https://github.com/cli/cli) | Que el va compilar el flux de GitHub Actions d'aquest repositori | `gh attestation verify <fitxer> -R danimagan/pdf-epub` |
+| Atestació de procedència, amb la [CLI de GitHub](https://github.com/cli/cli) | Que el va compilar el flux de GitHub Actions d'aquest repositori | `gh attestation verify <fitxer> -R dmgtools/pdf-epub` |
 
 Clau pública de [minisign](https://github.com/jedisct1/minisign): `RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk`
 

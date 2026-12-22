@@ -2,6 +2,18 @@
 
 Los cambios de cada versión de **Conversor PDF a EPUB** (**pdf->epub**). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.5] - 2026-12-22
+
+> ❗ **Importante**
+>
+> **Esta versión hay que instalarla a mano:** descárgala e instálala encima de la que tienes. Solo hace falta una vez: la configuración se conserva y las siguientes vuelven a instalarse desde la app.
+
+### 🔄 Cambios
+
+- **El proyecto cambia de dirección en GitHub:** ahora está en [`dmgtools/pdf-epub`](https://github.com/dmgtools/pdf-epub), y ahí busca la app sus actualizaciones. La 1.0.4 y las anteriores solo aceptan descargas de la dirección antigua, así que no pueden actualizarse solas a esta.
+- **Procedencia de las versiones anteriores:** la 1.0.4 y las anteriores se comprueban con `gh attestation verify <archivo> --owner danimagan`.
+- Por lo demás, la app funciona igual que la 1.0.4.
+
 ## [1.0.4] - 2026-12-10
 
 ### 🐛 Correcciones

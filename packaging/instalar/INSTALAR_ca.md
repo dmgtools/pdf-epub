@@ -105,7 +105,7 @@ minisign -Vm <fitxer> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItG
 Atestació de procedència (demostra que el va compilar el flux de GitHub Actions del repositori), amb la [CLI de GitHub](https://github.com/cli/cli):
 
 ```bash
-gh attestation verify <fitxer> -R danimagan/pdf-epub
+gh attestation verify <fitxer> -R dmgtools/pdf-epub
 ```
 
 APK: l'empremta SHA-256 del certificat, que mostra `apksigner verify --print-certs` ([apksigner](https://android.googlesource.com/platform/tools/apksig)), ha de ser:
@@ -114,4 +114,4 @@ APK: l'empremta SHA-256 del certificat, que mostra `apksigner verify --print-cer
 58:13:33:21:8E:A0:86:78:11:EB:9E:93:C7:CA:6B:DF:3F:74:C6:60:7F:8F:C9:F1:15:3D:B0:37:7E:38:BA:55
 ```
 
-Més informació: https://github.com/danimagan/pdf-epub
+Més informació: https://github.com/dmgtools/pdf-epub

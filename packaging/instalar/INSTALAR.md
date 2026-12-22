@@ -105,7 +105,7 @@ minisign -Vm <archivo> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9It
 Atestación de procedencia (demuestra que lo compiló el flujo de GitHub Actions del repositorio), con la [CLI de GitHub](https://github.com/cli/cli):
 
 ```bash
-gh attestation verify <archivo> -R danimagan/pdf-epub
+gh attestation verify <archivo> -R dmgtools/pdf-epub
 ```
 
 APK: la huella SHA-256 del certificado, que muestra `apksigner verify --print-certs` ([apksigner](https://android.googlesource.com/platform/tools/apksig)), tiene que ser:
@@ -114,4 +114,4 @@ APK: la huella SHA-256 del certificado, que muestra `apksigner verify --print-ce
 58:13:33:21:8E:A0:86:78:11:EB:9E:93:C7:CA:6B:DF:3F:74:C6:60:7F:8F:C9:F1:15:3D:B0:37:7E:38:BA:55
 ```
 
-Más información: https://github.com/danimagan/pdf-epub
+Más información: https://github.com/dmgtools/pdf-epub
