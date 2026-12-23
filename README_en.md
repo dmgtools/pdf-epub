@@ -6,7 +6,7 @@
 [![Build status](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/compilar.yml?label=build)](https://github.com/dmgtools/pdf-epub/actions/workflows/compilar.yml)
 [![Test status](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/pruebas.yml?branch=main&label=tests)](https://github.com/dmgtools/pdf-epub/actions/workflows/pruebas.yml)
 
-# 📖 Conversor PDF a EPUB
+# <img src="ui/icono/pdf-epub.svg" alt="" width="48" height="48" align="center"> Conversor PDF a EPUB
 
 Turns your PDFs into **EPUB** e-books on your own computer, **offline** and without questions: drop a PDF, several, or a folder, and each EPUB appears next to its PDF, with the same name. For **Windows, Linux and Android**, in Spanish, Catalan and English.
 
