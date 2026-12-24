@@ -82,7 +82,7 @@ Exits with 0 if all goes well, 1 if any file fails and 2 if the options are inva
 
 | What | From | Version |
 |---|---|---|
-| [PDFium](https://pdfium.googlesource.com/pdfium/) | [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) builds, without [V8](https://github.com/v8/v8) or XFA | `chromium/8206` |
+| [PDFium](https://pdfium.googlesource.com/pdfium/) | [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) builds, without [V8](https://github.com/v8/v8) or XFA | `chromium/8230` |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Microsoft’s official package published on nuget.org | 1.32.0 |
 | OCR models | Official [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) tiny (`det.onnx`, `rec.onnx`); the dictionary is in `recursos/ocr/` | — |
 

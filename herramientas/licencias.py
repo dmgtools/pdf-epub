@@ -9,6 +9,7 @@ Antes, herramientas/recursos.sh con la misma plataforma: deja en su carpeta «li
 bibliotecas que no traen el texto de su licencia usan el de packaging/licencias. Si a alguna le falta, es un error: hay
 que añadir ahí su texto.
 """
+import html
 import json
 import pathlib
 import re
@@ -30,6 +31,28 @@ Conversor PDF a EPUB uses these libraries, each under its own license. The texts
 
 def leer(f):
     return f.read_text("utf-8", "replace").removeprefix("\ufeff").replace("\r\n", "\n").strip()
+
+
+def leer_html(f):
+    """Una página de licencias como texto: la de la biblioteca estándar de Rust, que va dentro de PDFium. Repite cientos
+    de veces las mismas licencias: cada una sale entera la primera vez, y las demás dicen dónde está."""
+    def texto(trozo):
+        trozo = html.unescape(re.sub(r"<[^>]*>", "", trozo))
+        return re.sub(r"\n\s*\n", "\n\n", re.sub(r"(?m)^[ \t]+|[ \t]+$", "", trozo)).strip()
+
+    vistos, partes, biblioteca = {}, [], ""
+    # Los <pre> quedan en los trozos impares: su texto no se toca, solo se le quitan los códigos del HTML
+    for i, trozo in enumerate(re.split(r"(?s)<pre[^>]*>(.*?)</pre>", leer(f))):
+        if i % 2 == 0:
+            partes.append(texto(re.sub(r"(?s)<head>.*?</head>", "", trozo)))
+            titulos = re.findall(r"(?s)<h3[^>]*>(.*?)</h3>", trozo)
+            biblioteca = texto(titulos[-1]) if titulos else biblioteca
+        else:
+            licencia = html.unescape(trozo).strip("\n").rstrip()
+            donde = f"{biblioteca}, {partes[-1].splitlines()[-1]}"
+            primera = vistos.setdefault(licencia, donde)
+            partes.append(licencia if primera == donde else f"(Same text as in {primera}, above.)")
+    return "\n\n".join(filter(None, partes))
 
 
 def bibliotecas(sistema):
@@ -77,7 +100,8 @@ def main():
     rust = bibliotecas(SISTEMAS[sys.argv[1]])
     cuales = [
         ("PDFium (BSD-3-Clause)", "https://pdfium.googlesource.com/pdfium/",
-         [leer(pdfium / "LICENSE"), *(f"{f.stem}\n\n{leer(f)}" for f in sorted((pdfium / "licenses").iterdir()))]),
+         [leer(pdfium / "LICENSE"), *(f"{f.stem}\n\n{(leer_html if f.suffix == '.html' else leer)(f)}"
+                                      for f in sorted((pdfium / "licenses").iterdir()))]),
         ("ONNX Runtime (MIT)", "https://github.com/microsoft/onnxruntime",
          [leer(onnx / "LICENSE"), leer(onnx / "ThirdPartyNotices.txt")]),
         ("PaddleOCR, modelos PP-OCRv6 (Apache-2.0)", "https://github.com/PaddlePaddle/PaddleOCR",

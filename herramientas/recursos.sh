@@ -16,16 +16,16 @@ DESTINO="$RAIZ/recursos/$PLATAFORMA"
 CACHE="$RAIZ/recursos/.descargas"
 mkdir -p "$DESTINO/ocr" "$CACHE"
 
-# Versiones fijadas (revisadas el 07/12/2026; PDFium, el 10/12/2026)
-PDFIUM_VERSION="chromium%2F8206"   # bblanchon/pdfium-binaries, atestación verificada (10/12/2026)
+# Versiones fijadas (revisadas el 07/12/2026; PDFium, el 24/12/2026)
+PDFIUM_VERSION="chromium%2F8230"   # bblanchon/pdfium-binaries, atestación verificada (24/12/2026)
 ORT_VERSION="1.32.0"               # Microsoft.ML.OnnxRuntime (NuGet oficial, firmado por Microsoft)
 MODELOS="https://huggingface.co/PaddlePaddle"  # PP-OCRv6 tiny oficiales (Apache-2.0)
 
 declare -A SUMA=(
-  [pdfium-linux-x64.tgz]=d9a0530e58ba813240eb699ad47c1c699e4dd6f967941b4a76ca1e9e61f38d89
-  [pdfium-win-x64.tgz]=6b24b1d1247e2471ef90042546ec8500bffc3d6948b03c367bc148e87dd45489
-  [pdfium-android-arm64.tgz]=d8112248d71d55a8a6d95377ae3fb9a683fdc795f29577d41c11fc6d9646ff9f
-  [pdfium-android-x64.tgz]=19d6d72a623590912d43ffddbdc07fc34904d91932c143f2b7829b182a2b9ce0
+  [pdfium-linux-x64.tgz]=c6574db9540041abed514ec5ab51a764a281b9c36bee764b81397ac39ead63a8
+  [pdfium-win-x64.tgz]=87e9e231c61305fb571cd18e2fa19f9d95a2f3604bd2214a82153da9bfaebdfa
+  [pdfium-android-arm64.tgz]=ed3c3ea004f2ebba30b1f9f3866a6fdf16895cf2be135a7d276441e10d07cae8
+  [pdfium-android-x64.tgz]=922abf8b534ad141235f4b8ae42281782b48d7d9d17fc6f91bd290949bc4f1a1
   [onnxruntime-$ORT_VERSION.nupkg]=a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db
   [det.onnx]=193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8
   [rec.onnx]=9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6
@@ -69,7 +69,8 @@ bajar() { # bajar <nombre> <url>
 licencias() {
   rm -rf "$DESTINO/licencias"
   mkdir -p "$DESTINO/licencias/pdfium" "$DESTINO/licencias/onnxruntime"
-  tar xzf "$CACHE/pdfium-$PLATAFORMA.tgz" -C "$DESTINO/licencias/pdfium" LICENSE licenses
+  # Sin conservar el dueño: como root en un contenedor (compilar-almalinux.sh), luego no se podrían borrar
+  tar xzf "$CACHE/pdfium-$PLATAFORMA.tgz" --no-same-owner -C "$DESTINO/licencias/pdfium" LICENSE licenses
   for f in LICENSE ThirdPartyNotices.txt; do
     sacar "$CACHE/onnxruntime-$ORT_VERSION.nupkg" "$f" "$DESTINO/licencias/onnxruntime"
   done
@@ -91,7 +92,7 @@ case "$PLATAFORMA" in
     PDFIUM_LIB=pdfium.dll
     ;;
   android-arm64|android-x64)
-    # PDFium: atestación de bblanchon/pdfium-binaries verificada el 09/12/2026 (gh attestation verify)
+    # PDFium: atestación de bblanchon/pdfium-binaries verificada el 24/12/2026 (gh attestation verify)
     bajar "pdfium-$PLATAFORMA.tgz" "https://github.com/bblanchon/pdfium-binaries/releases/download/$PDFIUM_VERSION/pdfium-$PLATAFORMA.tgz"
     rm -rf "$CACHE/lib"
     tar xzf "$CACHE/pdfium-$PLATAFORMA.tgz" -C "$CACHE" lib/libpdfium.so

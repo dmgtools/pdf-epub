@@ -83,7 +83,7 @@ Sale con 0 si todo va bien, 1 si falla algún archivo y 2 si las opciones no son
 
 | Qué | De dónde | Versión |
 |---|---|---|
-| [PDFium](https://pdfium.googlesource.com/pdfium/) | Compilaciones de [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), sin [V8](https://github.com/v8/v8) ni XFA | `chromium/8206` |
+| [PDFium](https://pdfium.googlesource.com/pdfium/) | Compilaciones de [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), sin [V8](https://github.com/v8/v8) ni XFA | `chromium/8230` |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Paquete oficial de Microsoft publicado en nuget.org | 1.32.0 |
 | Modelos del OCR | [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) tiny oficiales (`det.onnx`, `rec.onnx`); el diccionario está en `recursos/ocr/` | — |
 

@@ -15,19 +15,19 @@ Convierte tus PDF en libros electrónicos **EPUB** en tu propio equipo y **sin c
 ## 📥 Descargar
 
 <!--
-  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.1.1 en la carpeta y 1.1.1 en el
+  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.1.2 en la carpeta y 1.1.2 en el
   nombre de cada archivo). Al publicar cada versión nueva hay que cambiarlos aquí y en README_ca.md y README_en.md.
 -->
 
 | Sistema | Descarga | Para quién | Se actualiza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 (1703+) y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.1/pdf-epub-1.1.1-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
-| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.1/pdf-epub-1.1.1-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
-| 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.1/pdf-epub_1.1.1_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
-| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.1/pdf-epub-1.1.1-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
-| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.1/pdf-epub-1.1.1-x86_64.AppImage) | Cualquier distribución<br>con glibc 2.34+, sin instalar | ✅ |
-| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.1/pdf-epub-1.1.1-linux-x86_64.tar.gz) | Sin instalar:<br>descomprimir y abrir | ❌ Avisa |
-| 🤖 **Android**<br>9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.1/pdf-epub-1.1.1-android-arm64.apk) | Móviles y tabletas<br>(arm64) | ✅ |
+| 🪟 **Windows**<br>10 (1703+) y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.2/pdf-epub-1.1.2-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
+| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.2/pdf-epub-1.1.2-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.2/pdf-epub_1.1.2_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.2/pdf-epub-1.1.2-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
+| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.2/pdf-epub-1.1.2-x86_64.AppImage) | Cualquier distribución<br>con glibc 2.34+, sin instalar | ✅ |
+| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.2/pdf-epub-1.1.2-linux-x86_64.tar.gz) | Sin instalar:<br>descomprimir y abrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.2/pdf-epub-1.1.2-android-arm64.apk) | Móviles y tabletas<br>(arm64) | ✅ |
 
 > 💡 **Consejo**
 >
