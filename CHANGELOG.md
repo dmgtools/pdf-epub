@@ -2,7 +2,7 @@
 
 Los cambios de cada versión de **Conversor PDF a EPUB** (**pdf->epub**). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Versionado Semántico](https://semver.org/lang/es/).
 
-## [1.1.1] - Sin publicar
+## [1.1.1] - 2026-12-24
 
 ### 🐛 Correcciones
 
@@ -123,6 +123,7 @@ Primera versión pública: convierte PDF a EPUB 3 sin conexión en Windows, Linu
 - **Actualizaciones:** la app busca versiones nuevas como mucho una vez al día y solo instala una si coinciden su suma SHA-256 y su firma [minisign](https://github.com/jedisct1/minisign).
 - **Paquetes:** instalador de Windows ([Inno Setup](https://github.com/jrsoftware/issrc), sin administrador) y `.zip` portable; `.deb`, `.rpm`, [AppImage](https://github.com/AppImage/AppImageSpec) y `.tar.gz` para Linux con glibc 2.34+; APK para Android 9+ (arm64). Cada Release lleva `SHA256SUMS.txt`, una firma [minisign](https://github.com/jedisct1/minisign) de cada archivo y la atestación de procedencia.
 
+[1.1.1]: https://github.com/dmgtools/pdf-epub/releases/tag/v1.1.1
 [1.1.0]: https://github.com/dmgtools/pdf-epub/releases/tag/v1.1.0
 [1.0.5]: https://github.com/dmgtools/pdf-epub/releases/tag/v1.0.5
 [1.0.4]: https://github.com/dmgtools/pdf-epub/releases/tag/v1.0.4
