@@ -139,7 +139,7 @@ Els treballs de [`compilar.yml`](../.github/workflows/compilar.yml):
 | `firmar` | Només si passen les proves. Comprova que l'etiqueta coincideix amb `Cargo.toml`, signa l'APK, genera `INSTALAR-<versió>` (`.md` i `.txt`, tres idiomes) i `SHA256SUMS.txt`, i signa cada fitxer amb [minisign](https://github.com/jedisct1/minisign). És l'únic amb les claus i no pot escriure al repositori |
 | `publicar` | Només amb una etiqueta `v*`. Sense claus: comprova les sumes, fa l'atestació amb [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance) i crea la Release |
 
-`firmar` necessita els *secrets* `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` i `ANDROID_KEYSTORE_PASSWORD`. Llançat a mà, el flux ho fa tot menys publicar: serveix d'assaig.
+`firmar` necessita els *secrets* `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` i `ANDROID_KEYSTORE_PASSWORD`. Van a l'*Environment* `firma` de GitHub, que només admet `main` i les etiquetes `v*` i espera que l'autor aprovi cada signatura. Llançat a mà, el flux ho fa tot menys publicar: serveix d'assaig. Des d'una altra branca, es queda sense signar.
 
 Les accions van fixades pel seu SHA, amb la versió en un comentari, i [Inno Setup](https://github.com/jrsoftware/issrc), per versió i suma. [`compilar.yml`](../.github/workflows/compilar.yml) no fa servir memòria cau: el que es publica surt sencer del codi. La memòria cau només és a [`pruebas.yml`](../.github/workflows/pruebas.yml).
 

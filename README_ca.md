@@ -15,19 +15,19 @@ Converteix els teus PDF en llibres electrònics **EPUB** al teu propi equip i **
 ## 📥 Baixades
 
 <!--
-  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.0.5 a la carpeta i 1.0.5 al nom de
+  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.1.0 a la carpeta i 1.1.0 al nom de
   cada fitxer). En publicar cada versió nova cal canviar-los aquí i a README.md i README_en.md.
 -->
 
 | Sistema | Baixada | Per a qui | S'actualitza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 (1703+) i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-instalador.exe) | **Instal·lador** (el recomanat).<br>Sense permisos d'administrador | ✅ |
-| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-portable.zip) | **Portable**: sense instal·lar,<br>descomprimir i obrir | ❌ Avisa |
-| 🐧 **Linux**<br>64 bits | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub_1.0.5_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
-| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky i RHEL 9+, openSUSE | ✅ |
-| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-x86_64.AppImage) | Qualsevol distribució amb<br>glibc 2.34+, sense instal·lar | ✅ |
-| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-linux-x86_64.tar.gz) | Sense instal·lar:<br>descomprimir i obrir | ❌ Avisa |
-| 🤖 **Android**<br>9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-android-arm64.apk) | Mòbils i tauletes<br>(arm64) | ✅ |
+| 🪟 **Windows**<br>10 (1703+) i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.0/pdf-epub-1.1.0-windows-x64-instalador.exe) | **Instal·lador** (el recomanat).<br>Sense permisos d'administrador | ✅ |
+| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.0/pdf-epub-1.1.0-windows-x64-portable.zip) | **Portable**: sense instal·lar,<br>descomprimir i obrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.0/pdf-epub_1.1.0_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.0/pdf-epub-1.1.0-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky i RHEL 9+, openSUSE | ✅ |
+| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.0/pdf-epub-1.1.0-x86_64.AppImage) | Qualsevol distribució amb<br>glibc 2.34+, sense instal·lar | ✅ |
+| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.0/pdf-epub-1.1.0-linux-x86_64.tar.gz) | Sense instal·lar:<br>descomprimir i obrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.1.0/pdf-epub-1.1.0-android-arm64.apk) | Mòbils i tauletes<br>(arm64) | ✅ |
 
 > 💡 **Consell**
 >

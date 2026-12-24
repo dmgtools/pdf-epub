@@ -139,7 +139,7 @@ Los trabajos de [`compilar.yml`](../.github/workflows/compilar.yml):
 | `firmar` | Solo si pasan las pruebas. Comprueba que la etiqueta coincide con `Cargo.toml`, firma el APK, genera `INSTALAR-<versión>` (`.md` y `.txt`, tres idiomas) y `SHA256SUMS.txt`, y firma cada archivo con [minisign](https://github.com/jedisct1/minisign). Es el único con las claves y no puede escribir en el repositorio |
 | `publicar` | Solo con una etiqueta `v*`. Sin claves: comprueba las sumas, hace la atestación con [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance) y crea la Release |
 
-`firmar` necesita los *secrets* `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` y `ANDROID_KEYSTORE_PASSWORD`. Lanzado a mano, el flujo hace todo menos publicar: sirve de ensayo.
+`firmar` necesita los *secrets* `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` y `ANDROID_KEYSTORE_PASSWORD`. Van en el *Environment* `firma` de GitHub, que solo admite `main` y las etiquetas `v*` y espera a que el autor apruebe cada firma. Lanzado a mano, el flujo hace todo menos publicar: sirve de ensayo. Desde otra rama, se queda sin firmar.
 
 Las acciones van fijadas por su SHA, con la versión en un comentario, e [Inno Setup](https://github.com/jrsoftware/issrc), por versión y suma. [`compilar.yml`](../.github/workflows/compilar.yml) no usa caché: lo que se publica sale entero del código. La caché solo está en [`pruebas.yml`](../.github/workflows/pruebas.yml).
 

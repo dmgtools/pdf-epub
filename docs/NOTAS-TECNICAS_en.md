@@ -138,7 +138,7 @@ The jobs in [`compilar.yml`](../.github/workflows/compilar.yml):
 | `firmar` | Only if the tests pass. Checks that the tag matches `Cargo.toml`, signs the APK, generates `INSTALAR-<version>` (`.md` and `.txt`, three languages) and `SHA256SUMS.txt`, and signs each file with [minisign](https://github.com/jedisct1/minisign). It is the only one with the keys and can’t write to the repository |
 | `publicar` | Only with a `v*` tag. No keys: it checks the checksums, makes the attestation with [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance) and creates the Release |
 
-`firmar` needs the `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD` secrets. Launched by hand, the workflow does everything except publish: it works as a rehearsal.
+`firmar` needs the `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD` secrets. They live in the `firma` GitHub Environment, which only accepts `main` and `v*` tags and waits for the author to approve each signing. Launched by hand, the workflow does everything except publish: it works as a rehearsal. From any other branch, nothing gets signed.
 
 Actions are pinned by SHA, with the version in a comment, and [Inno Setup](https://github.com/jrsoftware/issrc), by version and checksum. [`compilar.yml`](../.github/workflows/compilar.yml) uses no cache: what is published comes entirely from the code. The cache is only in [`pruebas.yml`](../.github/workflows/pruebas.yml).
 
