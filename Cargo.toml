@@ -21,3 +21,23 @@ opt-level = 3
 [profile.android]
 inherits = "release"
 opt-level = "s"
+
+# Para medir en local (herramientas/probar-privados.sh): rápido de compilar y casi igual de rápido que `release`
+[profile.medir]
+inherits = "release"
+panic = "unwind"
+lto = false
+codegen-units = 16
+
+# En las pruebas, optimizado lo que trabaja con cada página y cada imagen: si no, tardan varias veces más. Las sumas que
+# se desbordan se siguen viendo
+[profile.dev.package.nucleo]
+opt-level = 2
+[profile.dev.package.image]
+opt-level = 2
+[profile.dev.package.pdfium-render]
+opt-level = 2
+[profile.dev.package.miniz_oxide]
+opt-level = 2
+[profile.dev.package.zip]
+opt-level = 2

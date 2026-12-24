@@ -163,7 +163,9 @@ Actions are pinned by SHA, with the version in a comment, and [Inno Setup](https
 
 | What | Where |
 |---|---|
-| `cargo clippy` (warnings as errors) and `cargo test --workspace`; converts the three PDFs in `tests/corpus` (one with a password) and validates them with [EPUBCheck](https://github.com/w3c/epubcheck) 5.4.0 | [`pruebas.yml`](../.github/workflows/pruebas.yml), on every push |
+| `cargo clippy` (warnings as errors) and `cargo test --workspace`, on Linux and Windows; on Linux it also converts the three PDFs in `tests/corpus` (one with a password) and validates them with [EPUBCheck](https://github.com/w3c/epubcheck) 5.4.0 | [`pruebas.yml`](../.github/workflows/pruebas.yml), on every push |
+| Privacy: no document, personal data or unreviewed binary file in any commit. With `git config core.hooksPath herramientas/git-hooks`, also before each commit and each push | `herramientas/control_privacidad.py`, in [`pruebas.yml`](../.github/workflows/pruebas.yml) |
+| Malformed PDFs: it damages made-up PDFs in many ways, always the same ones; none may crash the program or take more than 20 seconds. `SEMILLA` (seed) and `DEFORMADOS` (how many) make longer runs | `crates/nucleo/tests/deformados.rs` |
 | The isolation: from inside it tries to read, write, connect, open programs, touch other processes and exceed its memory, and checks that Cancel closes it (Windows and Linux) | `crates/aislado/tests/aislamiento.rs` |
 | The window, without a screen: from dropping the PDFs to “Already converted”, with passwords and real isolated processes. Needs `recursos.sh linux-x64` | `crates/app/tests/lista.rs` |
 | The checks on what comes back: what a malicious isolated process would send and tampered EPUBs, which must be rejected | `crates/nucleo/tests/repaso.rs` |

@@ -470,6 +470,17 @@ fn abrir_y_decir<'a>(pdfium: &'a Pdfium, pdf: &Fuente) -> Result<(PdfDocument<'a
     }
 }
 
+/// Cuántas páginas hay hasta la última que se puede abrir: un PDF estropeado puede decir que tiene muchas más.
+fn total_paginas(doc: &PdfDocument) -> usize {
+    (0..doc.pages().len()).rev().find(|i| doc.pages().get(*i).is_ok()).map_or(0, |i| i as usize + 1)
+}
+
+/// Todas las páginas hasta [`total_paginas`]; `None`, las que están rotas. No se usa el iterador de pdfium-render, que
+/// termina en la primera que no se abre: se perderían todas las siguientes sin decir nada.
+fn cada_pagina<'a, 'd>(doc: &'a PdfDocument<'d>) -> impl Iterator<Item = Option<PdfPage<'d>>> + use<'a, 'd> {
+    (0..total_paginas(doc) as i32).map(move |i| doc.pages().get(i).ok())
+}
+
 /// De qué está hecha una página.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TipoPagina {
@@ -485,11 +496,14 @@ const LETRAS_MINIMAS: usize = 20;
 /// Cómo es cada página y una muestra de su texto para el idioma.
 pub fn tipos_de_pagina(pdfium: &Pdfium, pdf: &Fuente) -> Result<Paginas, Error> {
     let (doc, con_clave) = abrir_y_decir(pdfium, pdf)?;
-    let paginas = doc.pages();
-    let total = paginas.len() as usize;
+    let total = total_paginas(&doc);
     let mut tipos = Vec::with_capacity(total);
     let mut muestra = String::new();
-    for (i, p) in paginas.iter().enumerate() {
+    for (i, p) in cada_pagina(&doc).enumerate() {
+        let Some(p) = p else {
+            tipos.push(TipoPagina::Vacia);
+            continue;
+        };
         let texto = p.text().map(|t| t.all()).unwrap_or_default();
         let letras = texto.chars().filter(|c| c.is_alphanumeric()).count();
         let area = p.width().value * p.height().value;
@@ -530,7 +544,7 @@ pub struct Paginas {
 
 /// Número de páginas del PDF (para el límite de páginas, antes de leerlo).
 pub fn contar_paginas(pdfium: &Pdfium, pdf: &Fuente) -> Result<usize, Error> {
-    Ok(abrir(pdfium, pdf)?.pages().len() as usize)
+    Ok(total_paginas(&abrir(pdfium, pdf)?))
 }
 
 pub fn leer(
@@ -548,11 +562,14 @@ pub fn leer(
     let titulo = valor(PdfDocumentMetadataTagType::Title);
     let autor = valor(PdfDocumentMetadataTagType::Author);
 
-    let marcadores = leer_marcadores(&doc);
-
     let paginas_pdf = doc.pages();
-    let total = paginas_pdf.len() as usize;
-    let mut paginas = Vec::with_capacity(total);
+    let total = total_paginas(&doc);
+    if total == 0 {
+        return Err(Error::PdfDanado("no se puede abrir ninguna página".into()));
+    }
+    // En un PDF roto, un marcador puede apuntar a una página que no se puede abrir
+    let marcadores: Vec<Marcador> = leer_marcadores(&doc).into_iter().filter(|m| m.pagina < total).collect();
+    let mut paginas: Vec<Pagina> = Vec::with_capacity(total);
     let mut siguiente_id = 1;
     let mut regiones: Vec<Vec<Region>> = Vec::with_capacity(total);
     // Primero, el OCR de las páginas escaneadas, varias a la vez (es lo lento); el progreso es el suyo
@@ -561,13 +578,20 @@ pub fn leer(
         None => Vec::new(),
     };
     let hubo_ocr = del_ocr.iter().any(Option::is_some);
-    for (i, pagina) in paginas_pdf.iter().enumerate() {
+    for (i, pagina) in cada_pagina(&doc).enumerate() {
         if cancelado() {
             return Err(Error::Cancelado);
         }
         if !hubo_ocr {
             progreso(i + 1, total, false);
         }
+        // Una página rota queda en blanco, y las demás conservan su número
+        let Some(pagina) = pagina else {
+            let (ancho, alto) = paginas.last().map_or((420.0, 595.0), |p| (p.ancho, p.alto));
+            regiones.push(Vec::new());
+            paginas.push(Pagina { numero: i + 1, ancho, alto, lineas: Vec::new(), imagenes: Vec::new(), ocr: None });
+            continue;
+        };
         let ancho = pagina.width().value;
         let alto = pagina.height().value;
         let mut lineas = leer_lineas(&pagina, alto)?;
@@ -621,7 +645,6 @@ pub fn leer(
     // Portada: la imagen grande de la primera página (sin repetirla luego en el texto) o la página entera
     let mut portada = None;
     if img.portada
-        && total > 0
         && let Ok(p) = paginas_pdf.get(0)
     {
         let area = paginas[0].ancho * paginas[0].alto;
@@ -981,8 +1004,7 @@ fn ocr_en_paralelo(
     cancelado: &(dyn Fn() -> bool + Sync),
 ) -> Result<Vec<Option<Result<PaginaOcr, Error>>>, Error> {
     use std::sync::{Mutex, mpsc};
-    let paginas = doc.pages();
-    let total = paginas.len() as usize;
+    let total = total_paginas(doc);
     let resultados: Mutex<Vec<Option<Result<PaginaOcr, Error>>>> = Mutex::new((0..total).map(|_| None).collect());
     let (envio, recibo) = mpsc::sync_channel::<(usize, image::RgbImage, f32)>(lector.hilos * 2);
     let recibo = Mutex::new(recibo);
@@ -1003,11 +1025,12 @@ fn ocr_en_paralelo(
                 }
             });
         }
-        for (i, pagina) in paginas.iter().enumerate() {
+        for (i, pagina) in cada_pagina(doc).enumerate() {
             if cancelado() {
                 return Err(Error::Cancelado);
             }
             progreso(i + 1, total, true);
+            let Some(pagina) = pagina else { continue };
             let (ancho, alto) = (pagina.width().value, pagina.height().value);
             if !lector.todas && !es_escaneada(&pagina, ancho, alto) {
                 continue;
@@ -1211,11 +1234,11 @@ pub fn muestra_ocr(pdfium: &Pdfium, pdf: &Fuente, lector: LectorOcr) -> Result<(
     };
     let doc = abrir(pdfium, pdf)?;
     let paginas = doc.pages();
-    let total = paginas.len() as usize;
+    let total = total_paginas(&doc);
     let elegidas: Vec<usize> = if total <= 3 { (0..total).collect() } else { vec![total / 4, total / 2, total * 3 / 4] };
     let (mut letras, mut confianza) = (0usize, 0f32);
     for &i in &elegidas {
-        let p = paginas.get(i as i32).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+        let Ok(p) = paginas.get(i as i32) else { continue };
         let (lineas, c, _) = ocr_de_pagina(&p)?;
         letras += letras_de_prosa(&lineas, p.width().value);
         confianza += c;
@@ -1253,14 +1276,24 @@ pub fn renderizar_paginas(
     cancelado: &dyn Fn() -> bool,
 ) -> Result<Vec<Imagen>, Error> {
     let doc = abrir(pdfium, pdf)?;
-    let paginas = doc.pages();
-    let total = paginas.len() as usize;
-    let mut v = Vec::with_capacity(total);
-    for (i, pagina) in paginas.iter().enumerate() {
+    let total = total_paginas(&doc);
+    let op = OpcionesImagen { incluir: true, lado_max: 0, calidad_jpeg: calidad, portada: false };
+    let mut v: Vec<Imagen> = Vec::with_capacity(total);
+    for (i, pagina) in cada_pagina(&doc).enumerate() {
         if cancelado() {
             return Err(Error::Cancelado);
         }
         progreso(i + 1, total);
+        // Una página rota sale en blanco: cada página del EPUB tiene que ser la del mismo número del PDF, que es a la
+        // que apuntan los marcadores
+        let en_blanco = |v: &[Imagen]| {
+            let (w, h) = v.last().map_or((600, 850), |a| (a.ancho, a.alto));
+            codificar(DynamicImage::ImageLuma8(image::GrayImage::from_pixel(w, h, image::Luma([255]))), op, i + 1, i + 1)
+        };
+        let Some(pagina) = pagina else {
+            v.extend(en_blanco(&v));
+            continue;
+        };
         // Lado mayor de la página = `lado` píxeles (vertical o apaisada). En documentos de pocas páginas (mapas,
         // infografías, carteles) más: la resolución de sus imágenes o unos 180 ppp si es vectorial, hasta 4096
         let lado = if total <= 4 {
@@ -1281,10 +1314,7 @@ pub fn renderizar_paginas(
         };
         let mapa = pagina.render_with_config(&config).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
         let img = mapa.as_image().map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
-        let op = OpcionesImagen { incluir: true, lado_max: 0, calidad_jpeg: calidad, portada: false };
-        if let Some(im) = codificar(img, op, i + 1, i + 1) {
-            v.push(im);
-        }
+        v.extend(codificar(img, op, i + 1, i + 1).or_else(|| en_blanco(&v)));
     }
     Ok(v)
 }
@@ -1294,7 +1324,7 @@ pub fn renderizar_paginas(
 pub fn texto_por_pagina(pdfium: &Pdfium, pdf: &Fuente) -> Result<f32, Error> {
     let doc = abrir(pdfium, pdf)?;
     let paginas = doc.pages();
-    let total = paginas.len() as usize;
+    let total = total_paginas(&doc);
     if total == 0 {
         return Ok(0.0);
     }

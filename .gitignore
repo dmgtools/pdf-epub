@@ -16,7 +16,7 @@ local.properties
 # Restos de Windows al copiar archivos a WSL
 *:Zone.Identifier
 
-# PDF y EPUB de prueba generados o privados (el corpus público va en tests/corpus/)
+# Lo que generan las pruebas
 /salida/
 /prototipos/*/target*/
 /prototipos/android/build/
@@ -32,3 +32,13 @@ __pycache__/
 # Paquetes (packaging/)
 /dist/
 /prototipos/android-aislado/build/
+
+# Documentos y libros de los usuarios: solo se suben los PDF inventados de tests/corpus/
+*.pdf
+*.PDF
+!/tests/corpus/*.pdf
+*.epub
+*.EPUB
+
+# Ajustes locales de Claude Code
+/.claude/

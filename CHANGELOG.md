@@ -2,6 +2,13 @@
 
 Los cambios de cada versión de **Conversor PDF a EPUB** (**pdf->epub**). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.1.1] - Sin publicar
+
+### 🐛 Correcciones
+
+- **PDF con una página dañada:** el EPUB perdía esa página y todas las siguientes sin avisar, o la app se negaba a guardarlo diciendo que el PDF podía ser malicioso. Ahora solo sale en blanco la dañada.
+- **PDF que dicen tener más páginas de las que tienen:** ya no cuentan las que no existen, ni para el límite de páginas ni en la lista.
+
 ## [1.1.0] - 2026-12-24
 
 > ❗ **Importante**

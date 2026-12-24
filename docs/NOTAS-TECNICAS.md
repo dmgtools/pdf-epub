@@ -164,7 +164,9 @@ Las acciones van fijadas por su SHA, con la versión en un comentario, e [Inno S
 
 | Qué | Dónde |
 |---|---|
-| `cargo clippy` (avisos como errores) y `cargo test --workspace`; convierte los tres PDF de `tests/corpus` (uno, con contraseña) y los valida con [EPUBCheck](https://github.com/w3c/epubcheck) 5.4.0 | [`pruebas.yml`](../.github/workflows/pruebas.yml), en cada *push* |
+| `cargo clippy` (avisos como errores) y `cargo test --workspace`, en Linux y en Windows; en Linux, además, convierte los tres PDF de `tests/corpus` (uno, con contraseña) y los valida con [EPUBCheck](https://github.com/w3c/epubcheck) 5.4.0 | [`pruebas.yml`](../.github/workflows/pruebas.yml), en cada *push* |
+| Privacidad: ningún documento, dato personal ni archivo binario sin revisar en ningún *commit*. Con `git config core.hooksPath herramientas/git-hooks`, también antes de cada *commit* y de cada *push* | `herramientas/control_privacidad.py`, en [`pruebas.yml`](../.github/workflows/pruebas.yml) |
+| PDF deformados: estropea PDF inventados de muchas formas, siempre las mismas; ninguno puede cerrar el programa ni tardar más de 20 segundos. `SEMILLA` y `DEFORMADOS` hacen tandas más largas | `crates/nucleo/tests/deformados.rs` |
 | El aislamiento: desde dentro intenta leer, escribir, conectarse, abrir programas, tocar otros procesos y pasarse de memoria, y comprueba que Cancelar lo cierra (Windows y Linux) | `crates/aislado/tests/aislamiento.rs` |
 | La ventana, sin pantalla: de soltar los PDF a «Ya convertidos», con contraseñas y procesos aislados de verdad. Necesita `recursos.sh linux-x64` | `crates/app/tests/lista.rs` |
 | El repaso: lo que mandaría un proceso aislado malicioso y EPUB manipulados, que se tienen que rechazar | `crates/nucleo/tests/repaso.rs` |

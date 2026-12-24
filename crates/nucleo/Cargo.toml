@@ -19,3 +19,7 @@ ort = { git = "https://github.com/pykeio/ort", rev = "2092bf40d07032e2eec459e094
 [features]
 default = ["ocr"]
 ocr = ["dep:ort"]
+
+[dev-dependencies]
+# Solo para las pruebas: los PDF deformados (tests/deformados.rs)
+lopdf = { version = "0.48", default-features = false }

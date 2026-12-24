@@ -11,7 +11,8 @@ Lo que no puede fallar, aunque todavía no lo hayas leído:
   `nucleo::convertir`, `leer_libro` ni `cargar_pdfium` directamente.
 - **Tres idiomas:** los textos de la interfaz y la documentación se cambian a la vez en castellano, catalán e inglés.
   El `CHANGELOG.md` va solo en castellano.
-- **Privacidad:** `privado/` y las claves no se suben nunca. Para probar, los PDF de `tests/corpus`.
+- **Privacidad:** `privado/` y las claves no se suben nunca. Para probar, los PDF de `tests/corpus`;
+  los de `privado/`, solo con `herramientas/probar-privados.sh`, que da números. No leas documentos personales.
 - **Plan y siguiente paso:** `privado/pdf-epub-plan.md`, que solo está en el equipo del autor.
 - **Antes de dar algo por terminado:** `cargo test --locked --workspace` y
   `cargo clippy --locked --workspace --all-targets -- -D warnings`. Necesitan `herramientas/recursos.sh linux-x64`.
