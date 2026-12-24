@@ -9,6 +9,9 @@ privado/
 *.keystore
 *.jks
 *.key
+*.pem
+*.p12
+*.pfx
 minisign.key
 local.properties
 .env
