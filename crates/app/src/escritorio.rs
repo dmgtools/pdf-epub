@@ -1,9 +1,8 @@
-//! «Conversor PDF a EPUB» en Windows y Linux: la ventana, el menú contextual, el modo en segundo plano y la maqueta.
+//! «Conversor PDF a EPUB» en Windows y Linux: la ventana, el menú contextual y la maqueta.
 //!
-//! Uso: `pdf-epub-app [--menu] [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...`: abre la ventana y,
-//! si se le pasan archivos, empieza a convertirlos. Si ya hay una ventana abierta, le pasa los archivos y se cierra.
-//! `--menu` es como la llaman el menú contextual y «Abrir con»: con «En segundo plano» en Configuración, convierte
-//! sin abrir la ventana, con un icono junto al reloj. `--subcarpetas` y `--sin-subcarpetas` cambian, solo para esos
+//! Uso: `pdf-epub-app [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...`: abre la ventana y,
+//! si se le pasan archivos, los pone en la lista. Si ya hay una ventana abierta, le pasa los archivos y se cierra.
+//! `--menu`, de versiones anteriores, se acepta y no hace nada. `--subcarpetas` y `--sin-subcarpetas` cambian, solo para esos
 //! archivos, si se entra en las subcarpetas («Con subcarpetas» y «Solo esta carpeta» del menú contextual).
 //!
 //! Para la maqueta: `--demo <pantalla>` muestra una pantalla con datos de ejemplo, y `--capturas <carpeta>` guarda
@@ -26,7 +25,7 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     match primero.as_deref() {
         Some("--capturas") | Some("--demo") => return maqueta(&args),
         Some("-h") | Some("--help") => {
-            println!("Uso: pdf-epub-app [--menu] [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...");
+            println!("Uso: pdf-epub-app [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...");
             return Ok(());
         }
         Some("-V") | Some("--version") => {
@@ -101,7 +100,7 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
 
-    // Lo que manden otras ventanas que se abran después: a la cola (y esta ventana delante, salvo en segundo plano)
+    // Lo que manden otras ventanas que se abran después: a la lista, y esta ventana delante
     let debil = ventana.as_weak();
     instancia::escuchar(move |pedido| {
         let debil = debil.clone();

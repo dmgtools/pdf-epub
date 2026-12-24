@@ -1,7 +1,7 @@
 //! «Conversor PDF a EPUB»: la app con interfaz, la misma en Windows, Linux y Android.
 //!
 //! La interfaz (`ui/`), las traducciones, la configuración y el hilo de conversión son comunes. Lo propio de cada
-//! sistema va aparte: `escritorio` (Windows y Linux: ventana, menú contextual, icono junto al reloj) y `android`
+//! sistema va aparte: `escritorio` (Windows y Linux: ventana y menú contextual) y `android`
 //! (la actividad, los permisos y las notificaciones, con la parte en Java de `android/`).
 
 slint::include_modules!();

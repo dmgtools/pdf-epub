@@ -32,7 +32,7 @@ serde_json = { version = "1", optional = true }
 # El proceso aislado en el que se leen los PDF
 aislado = { path = "../aislado" }
 
-# Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles
+# Windows y Linux: ventana con winit, diálogos de archivos y portapapeles
 [target.'cfg(not(target_os = "android"))'.dependencies]
 slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-030"] }
 # Diálogos de abrir archivos y carpetas del sistema (revisado el 08/12/2026: ver el plan)
@@ -47,16 +47,13 @@ slint = { version = "1.19", default-features = false, features = ["backend-andro
 jni = "0.22"
 
 # Windows: nombre del programa que abre los .epub (AssocQueryStringW), menú contextual y «Abrir con» (registro del
-# usuario) y aviso al terminar (globo del icono junto al reloj). Ya lo usan winit y rfd: no añade nada nuevo
+# usuario). Ya lo usan winit y rfd: no añade nada nuevo
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry", "Win32_System_Threading", "Win32_Security"] }
 
-# Linux: aviso del sistema al terminar (org.freedesktop.Notifications). Ya lo usa la accesibilidad de Slint
-# (accesskit_unix), con las mismas opciones: no añade nada nuevo
-[target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
-zbus = { version = "5", default-features = false, features = ["async-io"] }
-# Arrastrar y soltar archivos en Wayland (winit solo lo hace en X11): el protocolo de Wayland sobre la conexión de la
+# Linux: arrastrar y soltar archivos en Wayland (winit solo lo hace en X11): el protocolo de Wayland sobre la conexión de la
 # ventana. Ya los usan winit y el portapapeles de Slint, con las mismas opciones: no añaden nada nuevo
+[target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
 wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 

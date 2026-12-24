@@ -1,6 +1,6 @@
 //! «Conversor PDF a EPUB» en Windows y Linux. Todo está en la biblioteca (`lib.rs` y `escritorio.rs`).
 //!
-//! Uso: `pdf-epub-app [--menu] [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...`
+//! Uso: `pdf-epub-app [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...`
 
 // En Windows, sin ventana de consola detrás de la app (en la compilación de depuración se deja, para ver los avisos)
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]

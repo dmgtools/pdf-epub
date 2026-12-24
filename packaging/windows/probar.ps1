@@ -87,7 +87,7 @@ function Menu($esperado, $exe) {
 }
 
 # Cierra la app como al pulsar la X: WM_CLOSE a su ventana con título. (No vale Process.CloseMainWindow: winit
-# tiene otra ventana de nivel superior sin título, y cuando la app se abre en segundo plano .NET elige esa.)
+# tiene otra ventana de nivel superior sin título, y .NET puede elegir esa.)
 Add-Type @"
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class Ventanas {

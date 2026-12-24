@@ -100,7 +100,7 @@ Filename: "{app}\{#Exe}"; Flags: nowait runasoriginaluser; Check: Reabrir
 
 [UninstallRun]
 ; Quita el menú contextual, «Abrir con» y la identidad del proceso aislado, con sus archivos de trabajo
-; (%LOCALAPPDATA%\pdf-epub). La configuración (%APPDATA%\pdf-epub) se conserva.
+; (%LOCALAPPDATA%\pdf-epub\aislado). La configuración (%APPDATA%\pdf-epub) se conserva.
 Filename: "{app}\{#Exe}"; Parameters: "--quitar-integracion"; Flags: waituntilterminated runhidden; RunOnceId: "QuitarIntegracion"
 
 [Code]
