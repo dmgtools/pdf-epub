@@ -255,7 +255,8 @@ mod tests {
             ["--menu", "--sin-subcarpetas", "/libros/a.pdf", "/libros"].iter().map(Into::into).collect();
         let p = Pedido::de_argumentos(&args);
         assert_eq!(p.subcarpetas, Some(false));
-        assert_eq!(p.rutas, vec![PathBuf::from("/libros/a.pdf"), PathBuf::from("/libros")]);
+        // En Windows, completas, con la unidad: `C:\libros\a.pdf`
+        assert_eq!(p.rutas, ["/libros/a.pdf", "/libros"].map(|r| std::path::absolute(r).unwrap()));
         assert_eq!(p.opciones(), vec!["--sin-subcarpetas"]);
         assert_eq!(Pedido::de_argumentos(&[]), Pedido::default());
     }
