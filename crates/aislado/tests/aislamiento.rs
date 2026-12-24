@@ -101,11 +101,13 @@ mod dentro {
     use std::io::{BufRead, Write};
 
     pub fn intentar() {
-        let mut linea = String::new();
+        let mut linea = Vec::new();
         // Sin nada que leer (el programa lo ha soltado sin pedirle nada), se acaba
-        if std::io::stdin().lock().read_line(&mut linea).unwrap_or(0) == 0 {
+        if std::io::stdin().lock().read_until(b'\n', &mut linea).unwrap_or(0) == 0 {
             return;
         }
+        // En bytes: lo que manda `Taller::leer` no es texto, y a veces lleva un salto de línea (con `read_line` daba error)
+        let linea = String::from_utf8(linea).unwrap_or_default();
         // Lo que manda `Taller::leer` no es una línea de estas: se queda ocupado, sin contestar nunca, para la prueba de
         // Cancelar
         let [testigo, tcp, udp, otro, programa, leer] = linea.trim().split('|').collect::<Vec<_>>()[..] else {
