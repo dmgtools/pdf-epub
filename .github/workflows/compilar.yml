@@ -6,18 +6,20 @@
 # - Linux (compilado en AlmaLinux 9: glibc 2.34): .deb, .rpm, AppImage y .tar.gz, probados en contenedores de
 #   Ubuntu, Debian, AlmaLinux, Fedora, openSUSE y Arch: instalar, convertir, abrir la ventana (X11 y Wayland),
 #   menú contextual y desinstalar sin dejar nada.
-# - Android: APK de arm64 firmado con la clave de la app y, para el emulador (Android 15, x86_64), otro de x86_64:
-#   «Abrir con» dos PDF y esperar a sus EPUB.
-# - Publicar (solo con etiqueta): SHA256SUMS.txt, una firma minisign (.minisig) de cada archivo, comprobada con la
-#   clave pública que lleva la app, y la atestación de procedencia (si el repositorio es público). Mientras el
-#   repositorio es privado, la Release queda como borrador.
+# - Android: APK de arm64 sin firmar y, para el emulador (Android 15, x86_64), otro de x86_64: «Abrir con» dos PDF y
+#   esperar a sus EPUB.
+# - Firmar (cuando ha pasado todo lo anterior): el APK, con la clave de la app; SHA256SUMS.txt; y una firma minisign
+#   (.minisig) de cada archivo, comprobada con la clave pública que lleva la app.
+# - Publicar (solo con etiqueta): la atestación de procedencia (si el repositorio es público) y la Release. Mientras el
+#   repositorio es privado, queda como borrador.
 #
 # Las acciones van fijadas por su SHA (una etiqueta se puede mover) y nada de lo que se publica usa caché: sale entero
 # de este código, y no de lo que dejó otra ejecución.
 #
-# A mano (Actions › Compilar › Run workflow): todo menos publicar; los archivos quedan como artefactos.
+# A mano (Actions › Compilar › Run workflow): todo menos publicar. Las firmas son un ensayo y se descartan; los paquetes
+# sin firmar quedan como artefactos.
 #
-# Secrets: MINISIGN_SECRET_KEY (el contenido de pdf-epub-minisign.key) y MINISIGN_PASSWORD; ANDROID_KEYSTORE (el
+# Secrets, que solo usa el trabajo «firmar» (con el Environment «firma»): MINISIGN_SECRET_KEY (el contenido de pdf-epub-minisign.key) y MINISIGN_PASSWORD; ANDROID_KEYSTORE (el
 # keystore en base64) y ANDROID_KEYSTORE_PASSWORD.
 name: Compilar
 
@@ -214,26 +216,16 @@ jobs:
           herramientas/recursos.sh android-arm64
           herramientas/recursos.sh android-x64
 
-      - name: APK de arm64 firmado y APK de x86_64 para el emulador
-        env:
-          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-          PDF_EPUB_KEYSTORE_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      # Aquí no hay claves: el de arm64 lo firma después el trabajo «firmar», y el del emulador lleva la de depuración
+      - name: APK de arm64 sin firmar y APK de x86_64 para el emulador
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-          export PDF_EPUB_KEYSTORE="$RUNNER_TEMP/pdf-epub.keystore"
-          ( umask 077 && echo "$ANDROID_KEYSTORE" | base64 -d > "$PDF_EPUB_KEYSTORE" )
-          trap 'rm -f "$PDF_EPUB_KEYSTORE"' EXIT
           mkdir -p dist dist-prueba
-          android/construir-apk.sh arm64-v8a
-          mv "android/build/pdf-epub-$v-github.apk" "dist/pdf-epub-$v-android-arm64.apk"
+          android/construir-apk.sh --sin-firmar arm64-v8a
+          mv "android/build/pdf-epub-$v-github-sin-firmar.apk" "dist/pdf-epub-$v-android-arm64-sin-firmar.apk"
           android/construir-apk.sh x86_64
           mv "android/build/pdf-epub-$v-github.apk" "dist-prueba/pdf-epub-$v-android-x86_64.apk"
-          # Firmado con la clave de la app (la de los móviles donde ya está instalada), no con otra
-          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/apksigner" verify --print-certs "dist/pdf-epub-$v-android-arm64.apk" | tee "$RUNNER_TEMP/certificado.txt"
-          grep -q 'SHA-256 digest: 581333218ea0867811eb9e93c7ca6bdf3f74c6607f8fc9f1153db0377e38ba55' "$RUNNER_TEMP/certificado.txt" \
-            || { echo "El APK no está firmado con la clave de pdf-epub"; exit 1; }
 
       - name: Los dos APK llevan las licencias de terceros
         run: |
@@ -244,7 +236,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
-          path: dist/pdf-epub-*-android-arm64.apk
+          path: dist/pdf-epub-*-android-arm64-sin-firmar.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -305,15 +297,12 @@ jobs:
           path: capturas-android/
           if-no-files-found: ignore
 
-  publicar:
+  # El único trabajo con las claves. No puede escribir en el repositorio
+  firmar:
     needs: [windows-pruebas, linux-pruebas, android-pruebas]
-    if: startsWith(github.ref, 'refs/tags/v')
+    environment: firma
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: write      # crear la Release
-      id-token: write      # atestación: identidad del workflow ante Sigstore
-      attestations: write  # atestación: guardarla en el repositorio
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -332,22 +321,36 @@ jobs:
           name: android
           path: dist
 
-      - name: Están todos los archivos, con la versión de la etiqueta
+      - name: Están todos los archivos, con la versión de Cargo.toml (y de la etiqueta)
         working-directory: dist
         run: |
-          v="${GITHUB_REF_NAME#v}"
-          c="$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -1)"
-          [ "$v" = "$c" ] || { echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión de Cargo.toml ($c)"; exit 1; }
+          v="$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -1)"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión de Cargo.toml ($v)"; exit 1
+          fi
           for f in "pdf-epub-$v-windows-x64-instalador.exe" "pdf-epub-$v-windows-x64-portable.zip" \
                    "pdf-epub_${v}_amd64.deb" "pdf-epub-$v-1.x86_64.rpm" "pdf-epub-$v-x86_64.AppImage" \
-                   "pdf-epub-$v-linux-x86_64.tar.gz" "pdf-epub-$v-android-arm64.apk"; do
+                   "pdf-epub-$v-linux-x86_64.tar.gz" "pdf-epub-$v-android-arm64-sin-firmar.apk"; do
             [ -f "$f" ] || { echo "Falta $f"; ls -l; exit 1; }
           done
           ls -l
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
+      - name: APK firmado con la clave de la app
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PDF_EPUB_KEYSTORE_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export PDF_EPUB_KEYSTORE="$RUNNER_TEMP/pdf-epub.keystore"
+          trap 'rm -f "$PDF_EPUB_KEYSTORE"' EXIT
+          ( umask 077 && echo "$ANDROID_KEYSTORE" | base64 -d > "$PDF_EPUB_KEYSTORE" )
+          apk="dist/pdf-epub-$VERSION-android-arm64"
+          android/firmar-apk.sh "$apk-sin-firmar.apk" "$apk.apk"
+          rm "$apk-sin-firmar.apk"
 
       - name: Instrucciones de instalar (INSTALAR-<versión>, en castellano, catalán e inglés)
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="$VERSION"
           for f in packaging/instalar/INSTALAR*.md; do
             [ -f "$f" ] || continue
             n="$(basename "$f" .md)"
@@ -365,27 +368,18 @@ jobs:
           sha256sum pdf-epub* INSTALAR-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Atestación de procedencia
-        if: ${{ !github.event.repository.private }}
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: |
-            dist/pdf-epub*
-            dist/INSTALAR-*
-            dist/SHA256SUMS.txt
-
       - name: Firmas minisign (comprobadas con la clave pública que lleva la app)
         working-directory: dist
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
           MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends minisign
-          clave="$RUNNER_TEMP/minisign.key"
-          ( umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$clave" )
-          trap 'rm -f "$clave"' EXIT
           publica="$(sed -n 's/^pub const CLAVE_PUBLICA: &str = "\(.*\)";/\1/p' ../crates/app/src/actualizador.rs)"
           [ -n "$publica" ] || { echo "No se encuentra la clave pública en actualizador.rs"; exit 1; }
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends minisign
+          clave="$RUNNER_TEMP/minisign.key"
+          trap 'rm -f "$clave"' EXIT
+          ( umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$clave" )
           # Cada archivo, desde su carpeta: el comentario firmado lleva «file:<nombre>», que la app exige
           for f in *; do
             case "$f" in *.minisig) continue ;; esac
@@ -395,14 +389,55 @@ jobs:
           done
           ls -l
 
+      # Lo firmado a mano es solo un ensayo: no sale de aquí
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: firmado
+          path: dist/*
+          if-no-files-found: error
+
+  # El único que puede escribir en el repositorio. No ve las claves
+  publicar:
+    needs: firmar
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write      # crear la Release
+      id-token: write      # atestación: identidad del workflow ante Sigstore
+      attestations: write  # atestación: guardarla en el repositorio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: firmado
+          path: dist
+
+      - name: Los archivos son los que se han firmado, y están los cambios de la versión
+        run: |
+          ( cd dist && sha256sum -c --strict SHA256SUMS.txt )
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "^## .*\[$v\]" CHANGELOG.md || { echo "CHANGELOG.md no tiene los cambios de la $v"; exit 1; }
+          # Los cambios de CHANGELOG.md y las descargas en tablas, por sistema (GitHub ordena los archivos por nombre)
+          herramientas/notas-release.sh "$v" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notas.md"
+
+      - name: Atestación de procedencia
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/pdf-epub*
+            dist/INSTALAR-*
+            dist/SHA256SUMS.txt
+
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
           PRIVADO: ${{ github.event.repository.private }}
         run: |
           v="${GITHUB_REF_NAME#v}"
-          # Los cambios de CHANGELOG.md y las descargas en tablas, por sistema (GitHub ordena los archivos por nombre)
-          herramientas/notas-release.sh "$v" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notas.md"
           a="dist/pdf-epub"
           archivos=(
             "$a-$v-windows-x64-instalador.exe#Windows · Instalador (.exe)"
