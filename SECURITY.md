@@ -24,7 +24,9 @@ Cuando se corrija, saldrá una versión nueva y, si procede, un aviso de segurid
 ## 🧱 Cómo protege la app
 
 - **Convertir no usa la red.** El núcleo de conversión no tiene código de red. La red solo la usa el actualizador: consulta la API de GitHub como mucho una vez al día y descarga solo cuando pulsas «Actualizar».
-- **Los PDF se tratan como entrada no fiable.** Se leen con [PDFium](https://pdfium.googlesource.com/pdfium/), en la compilación de [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) sin JavaScript ni XFA; se comprueba la firma `%PDF-` del archivo; el texto que pasa al EPUB se escapa como XML; un PDF con contraseña de apertura no se abre; y cada PDF tiene límites de tamaño, páginas y tiempo. Más abajo: [qué pasa con un PDF malicioso](#-pdf-maliciosos).
+- **Cada PDF se lee en un proceso aislado**, sin red, sin acceso a tus archivos y sin poder abrir programas. Está siempre activo y no se puede desactivar. Los detalles, en [El proceso aislado](#-el-proceso-aislado).
+- **Los PDF se tratan como entrada no fiable.** Se leen con [PDFium](https://pdfium.googlesource.com/pdfium/), en la compilación de [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) sin JavaScript ni XFA; se comprueba la firma `%PDF-` del archivo; el texto que pasa al EPUB se escapa como XML; y cada PDF tiene límites de tamaño, páginas, tiempo y memoria. Más abajo: [qué pasa con un PDF malicioso](#-pdf-maliciosos).
+- **Las contraseñas no se guardan.** La de un PDF protegido solo está en la memoria de la app y del proceso que lo lee, no sale en ningún mensaje y se olvida al convertir o al descartar la lista. En la terminal se lee de la entrada estándar, no de la línea de órdenes, que otros programas pueden ver. El EPUB sale sin contraseña.
 - **El PDF no se modifica nunca.** El EPUB se escribe en `<nombre>.epub.part` y se renombra al terminar; si se cancela o falla, se borra.
 - **Una sola ventana:** las instancias de la app se hablan por `127.0.0.1` con una clave aleatoria que solo puede leer tu usuario; un mensaje sin ella se ignora.
 
@@ -40,6 +42,30 @@ Cuando se corrija, saldrá una versión nueva y, si procede, un aviso de segurid
 
 Si algo no coincide, borra la descarga y no instala nada. En Linux, el `.deb` y el `.rpm` se instalan con [polkit](https://github.com/polkit-org/polkit) (`pkexec`): la contraseña la pide el sistema y la app no la ve. La versión portable de Windows y el `.tar.gz` no se actualizan solos.
 
+## 📦 El proceso aislado
+
+La app nunca abre un PDF en su propio proceso, ni para convertirlo ni para revisarlo en la lista: crea uno nuevo para cada PDF y lo cierra al terminar. Ese proceso recibe el PDF ya abierto, solo para leerlo. **Si no se puede crear, el PDF no se abre:** no hay un modo sin aislar. La orden `pdf-epub` hace lo mismo.
+
+| | 🪟 Windows | 🐧 Linux | 🤖 Android |
+|---|---|---|---|
+| **Cómo se aísla** | AppContainer estricto (LPAC), dentro de un *job* | seccomp, Landlock y límites del sistema | Servicio `isolatedProcess` (otro usuario, sin permisos) y seccomp |
+| **Usar la red** | 🟢 No puede | 🟢 No puede | 🟢 No puede |
+| **Leer tus archivos** | 🟢 No puede | 🟢 No puede · 🟠 Sí, si falta Landlock | 🟢 No puede |
+| **Crear, cambiar o borrar archivos** | 🟢 Solo en su propia carpeta | 🟢 No puede | 🟢 No puede |
+| **Abrir programas** | 🟢 No puede | 🟢 No puede | 🟢 No puede |
+| **Tocar otros procesos** | 🟢 No puede | 🟢 No puede | 🟢 No puede |
+| **Memoria** | Entre 3 y 6 GB, según los núcleos | Entre 7 y 16 GB de memoria virtual, según los núcleos | La que le deja Android |
+
+- **Windows.** Su único permiso es leer el registro de Windows, que necesita [ONNX Runtime](https://github.com/microsoft/onnxruntime) y no da acceso a archivos ni a la red. Tampoco puede usar el portapapeles.
+- **Linux sin Landlock.** Landlock llegó con Linux 5.13 y alguna distribución lo trae desactivado. Sin él, el proceso sigue sin red y sin poder escribir archivos ni abrir programas, pero **sí podría leer tus archivos**. La pantalla «Acerca de» dice si es tu caso.
+- **Cancelar y el límite de tiempo** cierran el proceso al momento, aunque esté a mitad de una página.
+
+**Lo que devuelve tampoco es de fiar.** La app lo repasa en tres pasos y, si algo no cuadra, no guarda el EPUB:
+
+1. **Imágenes:** llegan como simples puntos de color, sin formato, y es la app quien hace con ellos los JPEG y PNG.
+2. **Libro:** los capítulos, las notas, los enlaces internos y las imágenes tienen que existir y ser como los que hace la app.
+3. **EPUB terminado:** antes de darle su nombre definitivo, la app comprueba que solo lleva los archivos que ella escribe, sin scripts ni enlaces hacia fuera del libro.
+
 ## 🦠 PDF maliciosos
 
 Un PDF no es un programa ni «contagia» otros archivos. Un PDF malicioso puede atacar por cuatro vías:
@@ -47,26 +73,42 @@ Un PDF no es un programa ni «contagia» otros archivos. Un PDF malicioso puede 
 | Vía | Qué hace la app |
 |---|---|
 | JavaScript o formularios XFA | 🟢 No funciona: el [PDFium](https://pdfium.googlesource.com/pdfium/) de la app está compilado sin JavaScript ([V8](https://github.com/v8/v8)) ni XFA |
-| Archivos adjuntos (`.exe`, documentos con macros) o acciones que abren programas (`/Launch`) | 🟢 La app nunca extrae ni abre adjuntos |
+| Archivos adjuntos (`.exe`, documentos con macros) o acciones que abren programas (`/Launch`) | 🟢 La app nunca extrae ni abre adjuntos. Si los hay, la lista lo avisa |
 | Enlaces trampa (*phishing*, descargas) | 🟢 No pasan al EPUB: la app solo crea enlaces internos (índice, notas); los enlaces externos del PDF no se copian |
-| Un PDF hecho a medida para un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/) (al leer fuentes o imágenes) | 🟠 El único riesgo real |
+| Un PDF hecho a medida para un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/) o del OCR (al leer fuentes o imágenes) | 🟢 El código malicioso se queda en el proceso aislado |
 
-**El riesgo que queda.** Convertir es leer el PDF entero con [PDFium](https://pdfium.googlesource.com/pdfium/), igual que abrirlo en un lector, aunque no se vea. Si un PDF aprovechara un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/) aún sin corregir en la versión que lleva la app, podría ejecutar código con tus permisos, porque [PDFium](https://pdfium.googlesource.com/pdfium/) no se ejecuta aislado (*sandbox*). Es poco probable: casi todo el malware en PDF va contra Adobe Acrobat o Foxit, o engaña con adjuntos y enlaces; los ataques contra [PDFium](https://pdfium.googlesource.com/pdfium/) apuntan a Chrome y casi siempre necesitan JavaScript, que aquí no hay. Lo más probable con un PDF así es que la conversión acabe en error («El PDF está dañado y no se puede abrir») o que la app se cierre.
+**El riesgo que queda.** Convertir es leer el PDF entero con [PDFium](https://pdfium.googlesource.com/pdfium/), igual que abrirlo en un lector, aunque no se vea. Para llegar a tus archivos, un PDF tendría que aprovechar un fallo aún sin corregir de [PDFium](https://pdfium.googlesource.com/pdfium/) o del OCR y, además, otro del sistema operativo que le dejara salir del proceso aislado. Lo más probable con un PDF así es que salga un error («El PDF ha cerrado el proceso protegido en el que se leía: puede estar dañado o ser malicioso») y que la app siga con los demás.
 
-**El EPUB sale limpio.** El texto se copia como texto (escapado como XML) y las imágenes no se copian tal cual: se vuelven a dibujar y se guardan como JPEG o PNG nuevos. Nada del PDF original pasa al EPUB.
-
-**Qué hace la app para reducir el riesgo:**
+**Qué más hace la app para reducir el riesgo:**
 
 - **Lleva su propio [PDFium](https://pdfium.googlesource.com/pdfium/) y lo mantiene al día.** El flujo [`pdfium.yml`](.github/workflows/pdfium.yml) avisa cada semana si [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) publica una versión nueva. En Windows y Linux la app nunca usa un [PDFium](https://pdfium.googlesource.com/pdfium/) del sistema, que podría ser antiguo y sin arreglos.
-- **Límites de cada PDF** (*Configuración › Seguridad*): tamaño, páginas y tiempo. «Normales» (por defecto): 2 GB, 10.000 páginas y 2 horas; «Estrictos»: 200 MB, 2.000 páginas y 20 minutos; o «Sin límites». Un PDF que supera un límite no se convierte y sale como error con el motivo.
+- **Límites de cada PDF** (*Configuración › Seguridad*): tamaño, páginas y tiempo. «Normales» (por defecto): 2 GB, 10.000 páginas y 2 horas; «Estrictos»: 200 MB, 2.000 páginas y 20 minutos; o «Sin límites». En la lista, «Convertir igualmente» quita para ese PDF el de tamaño y el de páginas, no el de tiempo. El de memoria no se puede quitar.
 
 > 💡 **Consejo**
 >
-> Mantén la app actualizada y, con PDF de origen dudoso, elige los límites **Estrictos**.
+> Mantén al día la app y el sistema y, con PDF de origen dudoso, elige los límites **Estrictos**.
 
-> ℹ️ **Nota**
+## 📸 Límite conocido: copiar la pantalla
+
+**Solo en Windows.** [PDFium](https://pdfium.googlesource.com/pdfium/) necesita las funciones gráficas de Windows, así que no se le pueden quitar al proceso aislado. Un PDF que aprovechara un fallo podría copiar con ellas lo que hay en la pantalla en ese momento. No puede enviarlo a ningún sitio: solo dejarlo en su propia carpeta o dentro del EPUB, por ejemplo como una imagen.
+
+> 🛑 **Cuidado**
 >
-> El tamaño y las páginas se comprueban antes de convertir; el tiempo, entre página y página, así que una sola página que no termina nunca no se corta. La memoria no se limita: para eso habría que aislar [PDFium](https://pdfium.googlesource.com/pdfium/) en otro proceso, y hoy no lo está.
+> No envíes a nadie el EPUB de un PDF sospechoso sin haberlo mirado antes.
+
+## 🧹 Qué deja en tu equipo
+
+Las contraseñas y la lista de «Ya convertidos» no se guardan. Esto sí queda en Windows y Linux:
+
+| Qué | Dónde | Cómo se quita |
+|---|---|---|
+| Tu configuración y la fecha de la última búsqueda de versiones | Windows: `%APPDATA%\pdf-epub` · Linux: `~/.config/pdf-epub` | A mano, borrando la carpeta: desinstalar no la quita |
+| Actualizaciones descargadas | Windows: `%LOCALAPPDATA%\pdf-epub\actualizacion` · Linux: `~/.cache/pdf-epub/actualizacion` | La app la vacía al abrirse. Después de desinstalar, a mano |
+| Menú contextual y «Abrir con» | Windows: registro de tu usuario · Linux: `~/.local/share` | Al desinstalar, o con `--quitar-integracion` |
+| Identidad del proceso aislado y su carpeta | Solo Windows: `%LOCALAPPDATA%\Packages\dmgtools.pdf-epub.aislado` | Al desinstalar, o con `--quitar-integracion` |
+| Copia de [PDFium](https://pdfium.googlesource.com/pdfium/) y del OCR, solo si la app está en una unidad de red o en un USB que no admite permisos | Solo Windows: `%LOCALAPPDATA%\pdf-epub\aislado` | Al desinstalar, o con `--quitar-integracion` |
+
+La portable, el [AppImage](https://github.com/AppImage/AppImageSpec) y el `.tar.gz` no tienen desinstalador: cierra la app, ejecútala una vez con `--quitar-integracion` y borra el archivo o la carpeta. En Android, todo se va al desinstalar la app. Los EPUB que has convertido no se borran nunca.
 
 ## ✅ Comprobar una descarga
 
@@ -88,8 +130,10 @@ Clave pública de [minisign](https://github.com/jedisct1/minisign): `RWTIG4cjyIt
 
 ## 🔑 Publicación y claves
 
-- Las Releases las crea el flujo [`compilar.yml`](.github/workflows/compilar.yml) al subir una etiqueta `vX.Y.Z`, y solo si antes pasan las pruebas de cada paquete en Windows, Linux y un emulador de Android. Calcula las sumas, hace la atestación con [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance) y firma cada archivo con [minisign](https://github.com/jedisct1/minisign), comprobando cada firma con la clave pública de la app.
+- Las Releases las crea el flujo [`compilar.yml`](.github/workflows/compilar.yml) al subir una etiqueta `vX.Y.Z`, y solo si antes pasan las pruebas de cada paquete en Windows, Linux y un emulador de Android.
+- **La firma va en un trabajo aparte.** `firmar` es el único que recibe las claves, y no tiene permiso para escribir en el repositorio: firma el APK, calcula las sumas y firma cada archivo con [minisign](https://github.com/jedisct1/minisign), comprobando cada firma con la clave pública de la app. `publicar`, el que crea la Release, no recibe ninguna clave: vuelve a comprobar las sumas y hace la atestación con [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance).
 - La clave secreta de [minisign](https://github.com/jedisct1/minisign) y el almacén de claves del APK están en *secrets* de GitHub Actions y en una copia del autor fuera del repositorio. **Ninguna clave secreta está en el repositorio.**
+- **Nada cambia sin que se vea.** Las acciones de GitHub van fijadas por su SHA, no por una etiqueta que se pueda mover; [Inno Setup](https://github.com/jrsoftware/issrc), por versión y suma SHA-256; y lo que se publica se compila entero, sin caché.
 - Lo externo que va dentro de los paquetes o se usa para hacerlos tiene la versión y la suma SHA-256 fijadas en los scripts, y se rechaza si no coincide: [PDFium](https://pdfium.googlesource.com/pdfium/) ([pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (el paquete oficial de Microsoft), los modelos [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) de [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [nfpm](https://github.com/goreleaser/nfpm), el arranque [type2-runtime](https://github.com/AppImage/type2-runtime) del [AppImage](https://github.com/AppImage/AppImageSpec) y [EPUBCheck](https://github.com/w3c/epubcheck).
 - `Cargo.lock` está en el repositorio, y Windows y Linux se compilan con `--locked`; [ort](https://github.com/pykeio/ort) está fijado a un *commit* revisado.
 

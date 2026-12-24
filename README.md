@@ -6,11 +6,11 @@
 [![Estado de la compilación](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/compilar.yml?label=compilaci%C3%B3n)](https://github.com/dmgtools/pdf-epub/actions/workflows/compilar.yml)
 [![Estado de las pruebas](https://img.shields.io/github/actions/workflow/status/dmgtools/pdf-epub/pruebas.yml?branch=main&label=pruebas)](https://github.com/dmgtools/pdf-epub/actions/workflows/pruebas.yml)
 
-# 📖 Conversor PDF a EPUB
+# <img src="ui/icono/pdf-epub.svg" alt="" width="48" height="48" align="center"> Conversor PDF a EPUB
 
-Convierte tus PDF en libros electrónicos **EPUB** en tu propio equipo, **sin conexión** y sin preguntas: sueltas un PDF, varios o una carpeta, y cada EPUB aparece junto a su PDF, con el mismo nombre. Para **Windows, Linux y Android**, en castellano, catalán e inglés.
+Convierte tus PDF en libros electrónicos **EPUB** en tu propio equipo y **sin conexión**: sueltas un PDF, varios o una carpeta, miras la lista, pulsas «Convertir» y cada EPUB aparece junto a su PDF, con el mismo nombre. Para **Windows, Linux y Android**, en castellano, catalán e inglés.
 
-![Pantalla de inicio de Conversor PDF a EPUB](docs/capturas/es/escritorio-inicio.png)
+![Lista de PDF para convertir: páginas, tamaño e idioma de cada uno, los que piden contraseña y el botón Convertir](docs/capturas/es/escritorio-lista.png)
 
 ## 📥 Descargar
 
@@ -21,7 +21,7 @@ Convierte tus PDF en libros electrónicos **EPUB** en tu propio equipo, **sin co
 
 | Sistema | Descarga | Para quién | Se actualiza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
+| 🪟 **Windows**<br>10 (1703+) y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
 | | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
 | 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub_1.0.5_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
 | | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/dmgtools/pdf-epub/releases/download/v1.0.5/pdf-epub-1.0.5-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
@@ -37,7 +37,7 @@ Todos los archivos, con sus sumas, sus firmas y las instrucciones de instalació
 
 ## 🧩 Instalar
 
-**🪟 Windows.** Abre el instalador y sigue los pasos. Usa el idioma de Windows y no pide permisos de administrador. Después, la app está en el menú Inicio como **«pdf→epub»**. La versión portable no se instala: descomprime el `.zip` y abre `pdf-epub-app.exe`.
+**🪟 Windows.** Hace falta Windows 11 o Windows 10 versión 1703 o posterior. Abre el instalador y sigue los pasos. Usa el idioma de Windows y no pide permisos de administrador. Después, la app está en el menú Inicio como **«pdf→epub»**. La versión portable no se instala: descomprime el `.zip` y abre `pdf-epub-app.exe`.
 
 > ⚠️ **Aviso**
 >
@@ -59,43 +59,69 @@ La app aparece en el menú de aplicaciones como **«pdf->epub»**.
 ## 🚀 Usar
 
 1. Abre la app y **suelta** en la ventana PDF o carpetas, o pulsa «Elegir PDF…» o «Elegir carpeta…».
-2. La conversión empieza sola. Si sueltas más PDF mientras tanto, se ponen en cola.
-3. Al terminar, el resumen dice cómo ha ido cada archivo. Desde ahí puedes abrir cada EPUB o la carpeta.
+2. **Mira la lista.** La app revisa cada PDF y dice cómo saldrá, pero todavía no convierte nada. Puedes añadir más o quitar los que no quieras.
+3. Pulsa **«Convertir»**. Si sueltas más PDF mientras convierte, esperan a que termine.
+4. Al terminar, el resumen dice cómo ha ido cada archivo, y **«Abrir carpeta»** te lleva a los EPUB.
 
-**Sin abrir la app:** botón derecho en un PDF o una carpeta › **«pdf->epub»** (en Windows 11, dentro de «Mostrar más opciones»). En Android, al tocar un PDF, «Abrir con» o «Compartir» › **«pdf->epub»**.
+En la pantalla de inicio, «Ya convertidos» guarda los EPUB hechos desde que abriste la app.
+
+**Desde fuera de la app:** botón derecho en un PDF o una carpeta › **«pdf->epub»** (en Windows 11, dentro de «Mostrar más opciones»). En Android, al tocar un PDF, «Abrir con» o «Compartir» › **«pdf->epub»**. Se abre la app con esos PDF en la lista.
 
 | Convirtiendo | Resumen | Android |
 |---|---|---|
-| <img src="docs/capturas/es/escritorio-convirtiendo.png" width="300" alt="Pantalla Convirtiendo: cada archivo con su progreso y el total"> | <img src="docs/capturas/es/escritorio-resumen.png" width="300" alt="Pantalla de resumen en tema oscuro: tarjetas por estado y lista de EPUB creados"> | <img src="docs/capturas/es/android-inicio.png" width="140" alt="Pantalla de inicio en Android"> |
+| <img src="docs/capturas/es/escritorio-convirtiendo.png" width="300" alt="Pantalla Convirtiendo: cada archivo con su progreso y el total"> | <img src="docs/capturas/es/escritorio-resumen.png" width="300" alt="Pantalla de resumen en tema oscuro: aviso verde con el botón Abrir carpeta, tarjetas por estado y lista de EPUB creados"> | <img src="docs/capturas/es/android-lista.png" width="140" alt="Lista de PDF para convertir en Android"> |
 
-Lo que puede salir en el resumen:
+### 📋 Lo que dice la lista
+
+| En la lista | Qué significa | ¿Se convierte? |
+|---|---|---|
+| 🔵 Páginas, tamaño e idioma | El PDF tiene texto | ✅ |
+| 🔵 Con OCR | Tiene páginas escaneadas: la app reconoce su texto | ✅ |
+| 🟠 Cada página como imagen | Es un cómic, una revista…: cada página va como una imagen | ✅ |
+| 🔴 Pide contraseña para abrirse | Pulsa «Contraseña…» y escríbela | 🔑 Con la contraseña |
+| 🟠 Supera el límite de… | Es demasiado grande o tiene demasiadas páginas | Solo si pulsas «Convertir igualmente» |
+| 🟢 Ya tiene su EPUB: se deja como está | Ya hay un EPUB con ese nombre. Se puede sustituir: *Configuración › Si el EPUB ya existe* | ❌ |
+| 🔴 Un error, con el motivo | Está dañado, no es un PDF… | ❌ |
+
+También avisa si el PDF está firmado, o si lleva JavaScript o adjuntos. Se convierte igual, pero nada de eso pasa al EPUB.
+
+### 🔑 PDF con contraseña
+
+Pulsa «Contraseña…» en su fila y escríbela. Si hay varios con la misma, marca «Probar también en los demás PDF protegidos». La app no guarda la contraseña en ningún sitio: la olvida al terminar.
+
+> ⚠️ **Aviso**
+>
+> El EPUB sale **sin contraseña**: lo puede leer cualquiera que tenga el archivo.
+
+### 🏁 Lo que dice el resumen
 
 | Estado | Qué significa |
 |---|---|
 | 🟢 Convertido | El EPUB está hecho |
-| 🟢 Ya existía | Ya había un EPUB con ese nombre y no se ha tocado |
+| 🟢 Ya existía | Mientras tanto ha aparecido un EPUB con ese nombre, y no se ha tocado |
 | 🟠 Con OCR, revisar | Era un escaneado y el reconocimiento de texto tiene dudas: el texto puede tener errores |
 | 🟠 Como imágenes | Cada página va como una imagen (cómics, revistas, mapas) |
-| 🔴 Protegido | El PDF pide contraseña para abrirse: no se convierte |
-| 🔴 Error | El archivo está dañado, no es un PDF, supera los límites de cada PDF o no se puede escribir en la carpeta (el motivo sale en la fila) |
+| 🔴 Protegido | El PDF ha cambiado y ahora pide una contraseña: no se ha convertido |
+| 🔴 Error | El archivo está dañado, tarda más de lo que permiten los límites o no se puede escribir en la carpeta (el motivo sale en la fila) |
 
-Atajos en Windows y Linux: `Ctrl+O` elegir PDF, `Ctrl+Mayús+O` elegir carpeta, `Ctrl+,` Configuración, `Esc` volver, `RePág` y `AvPág` desplazarse.
+Atajos en Windows y Linux: `Ctrl+O` elegir PDF, `Ctrl+Mayús+O` elegir carpeta, `Ctrl+Intro` convertir la lista, `Ctrl+,` Configuración, `Esc` volver, `RePág` y `AvPág` desplazarse.
 
 ## ✨ Qué hace
 
 - **Un EPUB como el de una tienda:** portada, índice navegable, capítulos, párrafos que fluyen, cursivas y negritas, imágenes en su sitio, notas al pie emergentes, y sin cabeceras, pies ni números de página.
 - **Lee los PDF escaneados** con reconocimiento de texto (OCR), también sin conexión.
 - **Cómics, revistas y mapas** se convierten página a página, como imágenes.
+- **PDF con contraseña:** se convierten si la escribes.
 - **Libros en castellano, catalán e inglés:** detecta el idioma y lo usa para unir las palabras partidas y para los textos que añade al libro («Índice», «Portada»…).
 - **Se actualiza sola** y solo instala una versión nueva si comprueba que es auténtica.
 
 > ℹ️ **Nota**
 >
-> La app no traduce: el EPUB sale en el idioma del PDF. Tampoco abre los PDF que piden contraseña para abrirse; los que solo impiden imprimir o copiar sí se convierten.
+> La app no traduce: el EPUB sale en el idioma del PDF. Los PDF que se abren sin contraseña pero no dejan imprimir o copiar se convierten como los demás.
 
 ## ⚙️ Configuración
 
-Se abre con el engranaje de arriba a la derecha. Los cambios se guardan al momento y la app no pregunta nada mientras convierte. El idioma de la app sigue al del sistema (castellano, catalán o inglés; si es otro, inglés) y se cambia en **Configuración › Aplicación › Idioma**.
+Se abre con el engranaje de arriba a la derecha. Los cambios se guardan al momento y valen también para los PDF que ya están en la lista. El idioma de la app sigue al del sistema (castellano, catalán o inglés; si es otro, inglés) y se cambia en **Configuración › Aplicación › Idioma**.
 
 <details>
 <summary>Todas las opciones</summary>
@@ -116,7 +142,6 @@ Se abre con el engranaje de arriba a la derecha. Los cambios se guardan al momen
 | Al terminar, abrir la carpeta | No · Sí |
 | Límites de cada PDF (sección Seguridad) | Normales (hasta 2 GB, 10.000 páginas y 2 horas) · Estrictos (200 MB, 2.000 páginas y 20 minutos; para PDF de origen dudoso) · Sin límites |
 | «pdf->epub» en el menú contextual | Sí con el instalador, el `.deb` y el `.rpm`; No en la portable, el [AppImage](https://github.com/AppImage/AppImageSpec) y el `.tar.gz` |
-| Al usar «pdf->epub» desde fuera de la app | Mostrar la ventana · En segundo plano (solo un icono junto al reloj y un aviso al terminar) |
 | Idioma (de la app) | El del sistema · Español · Català · English |
 | Tema | El del sistema · Claro · Oscuro |
 | Tamaño del texto | El del sistema · Personalizado (del 80 al 225 %) |
@@ -138,7 +163,9 @@ Se abre con el engranaje de arriba a la derecha. Los cambios se guardan al momen
 
 - **Tus libros no salen de tu equipo.** La red solo se usa para buscar actualizaciones, sin enviar nada tuyo. Sin telemetría, cuentas ni anuncios.
 - **El actualizador solo instala** si coinciden la suma SHA-256 y la firma [minisign](https://github.com/jedisct1/minisign) de la descarga.
-- **Un PDF malicioso apenas puede hacer nada:** la app no ejecuta JavaScript, no abre los adjuntos, no copia los enlaces externos y el EPUB sale limpio (texto e imágenes nuevos). El único riesgo real es un PDF hecho para un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/) aún sin corregir: mantén la app al día y, con PDF de origen dudoso, elige *Configuración › Seguridad › Límites de cada PDF › Estrictos*. Más detalles en [SECURITY.md](SECURITY.md#-pdf-maliciosos).
+- **Cada PDF se lee en un proceso protegido:** sin internet, sin acceso a tus archivos y sin poder abrir programas. Si un PDF malicioso aprovechara un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/), no saldría de ahí. Está siempre activo: si no se puede crear, el PDF no se abre. En un Linux anterior al 5.13, ese proceso sí podría leer tus archivos; la app lo avisa en «Acerca de».
+- **El EPUB sale limpio:** sin JavaScript, adjuntos ni enlaces externos del PDF, y la app lo repasa antes de guardarlo.
+- **¿Un PDF de origen dudoso?** Elige *Configuración › Seguridad › Límites de cada PDF › Estrictos*. Más detalles en [SECURITY.md](SECURITY.md#-pdf-maliciosos).
 
 Para comprobar tú una descarga, con [minisign](https://github.com/jedisct1/minisign) y la [CLI de GitHub](https://github.com/cli/cli) (`SHA256SUMS.txt` y los `.minisig` están en la [Release](https://github.com/dmgtools/pdf-epub/releases/latest)):
 

@@ -44,7 +44,7 @@ cat <<EOF
 
 | Sistema | Descarga | Para quién | Se actualiza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 y 11 | $(boton "Descargar el instalador para Windows" .exe 0078D6 "$windows" "$exe") | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
+| 🪟 **Windows**<br>10 (1703+) y 11 | $(boton "Descargar el instalador para Windows" .exe 0078D6 "$windows" "$exe") | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
 | | $(boton "Descargar la versión portable para Windows" .zip 0078D6 "$windows" "$zip") | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
 | 🐧 **Linux**<br>64 bits | $(boton "Descargar el paquete .deb" .deb A81D33 "logo=debian&logoColor=white" "$deb") | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
 | | $(boton "Descargar el paquete .rpm" .rpm 51A2DA "logo=fedora&logoColor=white" "$rpm") | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |

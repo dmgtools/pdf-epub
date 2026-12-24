@@ -2,6 +2,41 @@
 
 Los cambios de cada versión de **Conversor PDF a EPUB** (**pdf->epub**). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.1.0] - Sin publicar
+
+> ❗ **Importante**
+>
+> En Windows 10 hace falta la **versión 1703 o posterior**. La necesita la protección nueva al leer los PDF.
+
+### 🔒 Seguridad
+
+- **Cada PDF se lee en un proceso protegido**, en Windows, Linux y Android: sin internet, sin acceso a tus archivos y sin poder abrir programas. Si un PDF malicioso aprovechara un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/) o del OCR, no saldría de ahí. Está siempre activo: si no se puede crear, el PDF no se abre. En Linux, impedirle leer tus archivos necesita Landlock (Linux 5.13 o posterior); «Acerca de» avisa si falta. Detalles en [SECURITY](SECURITY.md#-el-proceso-aislado).
+- **La app repasa cada EPUB antes de guardarlo:** si lleva algo que ella no ha puesto, no lo guarda.
+- **Memoria limitada** en Windows y Linux: un PDF malicioso no puede gastarla sin límite.
+- **Publicación más protegida:** los archivos se firman en un paso aparte, el único que tiene las claves, y lo que se publica se compila siempre desde cero.
+
+### ✨ Novedades
+
+- **Lista previa:** antes de convertir ves cada PDF con sus páginas, su idioma y cómo saldrá (con texto, con OCR o como imágenes). Puedes añadir, quitar y, si uno supera un límite, «Convertir igualmente». Nada se convierte hasta que pulsas «Convertir» (`Ctrl+Intro`).
+- **PDF con contraseña:** ya se pueden convertir, escribiéndola en la lista. No se guarda en ningún sitio, y el EPUB sale sin contraseña.
+- **«Abrir carpeta»** en el resumen, en un aviso que dice cuántos EPUB se han guardado y dónde.
+- **«Ya convertidos»**, en la pantalla de inicio: los EPUB hechos desde que abriste la app.
+- **Orden `pdf-epub`:** `--analizar` dice cómo saldría cada PDF sin convertirlo, y `--clave` lee la contraseña de la entrada estándar.
+- **Licencias:** cada paquete lleva `LICENCIAS-DE-TERCEROS.txt`, con las de todo lo que va dentro.
+
+### 🔄 Cambios
+
+- **Ya no se convierte nada más soltar los PDF:** van primero a la lista. Lo que añades mientras convierte espera a que termine.
+- **Menú contextual y «Abrir con»:** abren siempre la ventana, con los PDF en la lista. Desaparece el modo en segundo plano, con su icono junto al reloj y su opción en Configuración. En Android sigue la notificación con el progreso.
+- **Cancelar y el límite de tiempo** actúan al momento, aunque el PDF esté a mitad de una página.
+- **Instalador de Windows:** ya no pregunta la carpeta; la app va siempre a la de tu usuario.
+
+### 🐛 Correcciones
+
+- **Windows:** el menú contextual no funcionaba en la raíz de una unidad (por ejemplo, `C:\` o un USB).
+- **Configuración:** la lista desplegable de «Límites de cada PDF» tapaba parte de su explicación.
+- **PDF escaneados largos:** el OCR gasta menos memoria.
+
 ## [1.0.5] - 2026-12-22
 
 > ❗ **Importante**
@@ -81,6 +116,7 @@ Primera versión pública: convierte PDF a EPUB 3 sin conexión en Windows, Linu
 - **Actualizaciones:** la app busca versiones nuevas como mucho una vez al día y solo instala una si coinciden su suma SHA-256 y su firma [minisign](https://github.com/jedisct1/minisign).
 - **Paquetes:** instalador de Windows ([Inno Setup](https://github.com/jrsoftware/issrc), sin administrador) y `.zip` portable; `.deb`, `.rpm`, [AppImage](https://github.com/AppImage/AppImageSpec) y `.tar.gz` para Linux con glibc 2.34+; APK para Android 9+ (arm64). Cada Release lleva `SHA256SUMS.txt`, una firma [minisign](https://github.com/jedisct1/minisign) de cada archivo y la atestación de procedencia.
 
+[1.1.0]: https://github.com/dmgtools/pdf-epub/releases/tag/v1.1.0
 [1.0.3]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.3
 [1.0.2]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.2
 [1.0.1]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.1
