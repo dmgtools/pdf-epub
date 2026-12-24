@@ -139,11 +139,13 @@ const APP: &str = r"Software\Classes\Applications\pdf-epub-app.exe";
 const PROGID: &str = r"Software\Classes\pdf-epub.pdf";
 #[cfg(windows)]
 const PDF: &str = r"Software\Classes\SystemFileAssociations\.pdf\shell\pdf-epub";
+/// Dónde sale en las carpetas y lo que Windows cambia por la ruta. La de una unidad acaba en «\», y pegada a las comillas
+/// las anularía (llegaría `C:"`): el punto lo evita y no cambia la carpeta.
 #[cfg(windows)]
 const CARPETAS: [(&str, &str); 3] = [
     (r"Software\Classes\Directory\shell\pdf-epub", "%1"),
-    (r"Software\Classes\Directory\Background\shell\pdf-epub", "%V"),
-    (r"Software\Classes\Drive\shell\pdf-epub", "%1"),
+    (r"Software\Classes\Directory\Background\shell\pdf-epub", r"%V\."),
+    (r"Software\Classes\Drive\shell\pdf-epub", r"%1\."),
 ];
 
 #[cfg(windows)]
