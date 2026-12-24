@@ -67,6 +67,8 @@ def textos(p):
 
 
 def main():
+    # En Windows, Python escribe en cp1252, que no tiene el ✅, y con -I no hace caso de PYTHONUTF8
+    sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) != 2 or sys.argv[1] not in SISTEMAS:
         sys.exit(f"Uso: licencias.py {'|'.join(SISTEMAS)}")
     recursos = RAIZ / "recursos" / sys.argv[1]
