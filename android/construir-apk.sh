@@ -2,7 +2,7 @@
 # Construye el APK de «pdf->epub» sin Gradle: cargo-ndk + aapt2 + javac + d8 + zipalign + apksigner, todo del SDK y
 # el NDK oficiales de Android.
 #
-#   android/construir-apk.sh [--variante github|play] [abi...]     (por defecto: github, arm64-v8a y x86_64)
+#   android/construir-apk.sh [--variante github|play] [--sin-firmar] [abi...]     (por defecto: github, arm64-v8a y x86_64)
 #
 # - github: la del APK que se instala a mano (pide «Acceso a todos los archivos»; tendrá el actualizador).
 # - play: esqueleto de la de Google Play, sin ese permiso (allí no se aprueba para un conversor) ni actualizador.
@@ -12,18 +12,21 @@
 #
 # PDF_EPUB_FEATURES añade características de Cargo (solo para pruebas: pruebas-actualizacion).
 #
-# Firma: con PDF_EPUB_KEYSTORE (y PDF_EPUB_KEYSTORE_CLAVE y PDF_EPUB_KEYSTORE_ALIAS) se firma con esa clave, que
-# nunca está en el repositorio. Sin ellas, con la clave de depuración de Android (~/.android/debug.keystore): vale
+# Firma: con --sin-firmar queda sin firmar (pdf-epub-<versión>-<variante>-sin-firmar.apk), para firmarlo aparte con
+# android/firmar-apk.sh, como hace GitHub Actions. Si no, con PDF_EPUB_KEYSTORE (y PDF_EPUB_KEYSTORE_CLAVE) se firma con
+# la clave de la app, que nunca está en el repositorio; sin ellas, con la clave de depuración de Android (~/.android/debug.keystore): vale
 # para probar, pero un APK firmado así no se puede actualizar con uno firmado con la clave de verdad.
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$RAIZ"
 VARIANTE=github
+FIRMAR=si
 ABIS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --variante) VARIANTE="$2"; shift 2 ;;
+    --sin-firmar) FIRMAR=no; shift ;;
     arm64-v8a|x86_64) ABIS+=("$1"); shift ;;
     *) echo "No sé qué es «$1»" >&2; exit 2 ;;
   esac
@@ -65,6 +68,8 @@ for abi in "${ABIS[@]}"; do
   cp "$recursos/libpdfium.so" "$recursos/libonnxruntime.so" "$OUT/lib/$abi/"
 done
 cp "${recursos}/ocr/"{det.onnx,rec.onnx,dict.txt} "$OUT/assets/ocr/"
+python3 -I herramientas/licencias.py "${recursos#recursos/}"
+cp "$recursos/LICENCIAS-DE-TERCEROS.txt" "$OUT/assets/"
 
 # 2. Manifiesto de la variante y recursos (el icono de la app de ui/icono y el de las notificaciones)
 sed -e "s/@@VERSION@@/$VERSION/" -e "s/@@VERSION_CODIGO@@/$VERSION_CODIGO/" android/AndroidManifest.xml \
@@ -94,9 +99,11 @@ PY
 # 5. Alinear a 16 KB (lo exige Android 15 y posteriores) y firmar
 "$BT/zipalign" -P 16 -f 4 "$OUT/base.apk" "$OUT/alineado.apk"
 APK="$OUT/pdf-epub-$VERSION-$VARIANTE.apk"
-if [ -n "${PDF_EPUB_KEYSTORE:-}" ]; then
-  "$BT/apksigner" sign --ks "$PDF_EPUB_KEYSTORE" --ks-pass env:PDF_EPUB_KEYSTORE_CLAVE \
-    --ks-key-alias "${PDF_EPUB_KEYSTORE_ALIAS:-pdf-epub}" --out "$APK" "$OUT/alineado.apk"
+if [ "$FIRMAR" = no ]; then
+  APK="${APK%.apk}-sin-firmar.apk"
+  cp "$OUT/alineado.apk" "$APK"
+elif [ -n "${PDF_EPUB_KEYSTORE:-}" ]; then
+  android/firmar-apk.sh "$OUT/alineado.apk" "$APK"
 else
   KS=$HOME/.android/debug.keystore
   [ -f "$KS" ] || { mkdir -p "$(dirname "$KS")"; keytool -genkeypair -keystore "$KS" -storepass android \

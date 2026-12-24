@@ -6,6 +6,7 @@
 #
 # Deja en recursos/<plataforma>/: PDFium, ONNX Runtime y los modelos de OCR (carpeta ocr/), listos para ir
 # junto al ejecutable. Con PDF_EPUB_COPIAR=1 también los copia a target/release/ (para desarrollar).
+# También las licencias de PDFium y ONNX Runtime (carpeta licencias/), para herramientas/licencias.py.
 # En Android, android/construir-apk.sh mete las bibliotecas en lib/<abi>/ del APK y los modelos en sus assets.
 set -euo pipefail
 
@@ -64,6 +65,16 @@ bajar() { # bajar <nombre> <url>
   fi
 }
 
+# Las licencias que traen PDFium y ONNX Runtime
+licencias() {
+  rm -rf "$DESTINO/licencias"
+  mkdir -p "$DESTINO/licencias/pdfium" "$DESTINO/licencias/onnxruntime"
+  tar xzf "$CACHE/pdfium-$PLATAFORMA.tgz" -C "$DESTINO/licencias/pdfium" LICENSE licenses
+  for f in LICENSE ThirdPartyNotices.txt; do
+    sacar "$CACHE/onnxruntime-$ORT_VERSION.nupkg" "$f" "$DESTINO/licencias/onnxruntime"
+  done
+}
+
 case "$PLATAFORMA" in
   linux-x64)
     bajar pdfium-linux-x64.tgz "https://github.com/bblanchon/pdfium-binaries/releases/download/$PDFIUM_VERSION/pdfium-linux-x64.tgz"
@@ -95,6 +106,7 @@ case "$PLATAFORMA" in
     bajar det.onnx "$MODELOS/PP-OCRv6_tiny_det_onnx/resolve/main/inference.onnx"
     bajar rec.onnx "$MODELOS/PP-OCRv6_tiny_rec_onnx/resolve/main/inference.onnx"
     cp "$CACHE/det.onnx" "$CACHE/rec.onnx" "$RAIZ/recursos/ocr/dict.txt" "$DESTINO/ocr/"
+    licencias
     echo "✅ recursos/$PLATAFORMA listo"
     exit 0
     ;;
@@ -108,6 +120,7 @@ sacar "$CACHE/onnxruntime-$ORT_VERSION.nupkg" "runtimes/$PLATAFORMA/native/$ORT_
 bajar det.onnx "$MODELOS/PP-OCRv6_tiny_det_onnx/resolve/main/inference.onnx"
 bajar rec.onnx "$MODELOS/PP-OCRv6_tiny_rec_onnx/resolve/main/inference.onnx"
 cp "$CACHE/det.onnx" "$CACHE/rec.onnx" "$RAIZ/recursos/ocr/dict.txt" "$DESTINO/ocr/"
+licencias
 
 if [ "${PDF_EPUB_COPIAR:-0}" = 1 ]; then
   case "$PLATAFORMA" in

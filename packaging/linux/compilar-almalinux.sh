@@ -5,7 +5,7 @@
 #   podman run --rm -v "$PWD:/src:Z" -w /src almalinux:9 packaging/linux/compilar-almalinux.sh
 #
 # Deja los paquetes en dist/ (packaging/linux/empaquetar.sh) y lo compilado en target/almalinux9. Rust (la versión de
-# RUST_VERSION) se instala con rustup en $HOME/.cargo y $HOME/.rustup si no está (GitHub Actions los guarda en caché).
+# RUST_VERSION) se instala con rustup en $HOME/.cargo y $HOME/.rustup si no está.
 set -euo pipefail
 
 RUST_VERSION="${RUST_VERSION:-1.100.1}"
@@ -14,7 +14,7 @@ cd "$RAIZ"
 
 echo "== Herramientas y bibliotecas del sistema"
 dnf install -y -q --setopt=install_weak_deps=False \
-    gcc pkgconf-pkg-config fontconfig-devel squashfs-tools binutils findutils tar gzip unzip curl-minimal \
+    gcc pkgconf-pkg-config fontconfig-devel squashfs-tools binutils findutils tar gzip unzip curl-minimal python3 \
     > /dev/null
 
 export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"

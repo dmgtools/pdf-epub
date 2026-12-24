@@ -58,6 +58,13 @@ function Autoprueba($exe, $nombre) {
     Bien "App: convierte los dos libros (uno con OCR) y llega al resumen"
 }
 
+# Los textos de las licencias de terceros van en la carpeta de la app
+function Licencias($carpeta) {
+    $f = "$carpeta\LICENCIAS-DE-TERCEROS.txt"
+    if (-not (Test-Path $f) -or -not (Select-String -Path $f -Pattern 'PDFium' -Quiet)) { throw "Faltan las licencias de terceros ($carpeta)" }
+    Bien 'Lleva las licencias de terceros'
+}
+
 function ProbarOrden($exe, $nombre) {
     $d = Libros $nombre
     & $exe $d | Out-Host
@@ -74,7 +81,7 @@ function Menu($esperado, $exe) {
     }
     if ($esperado) {
         $orden = (Get-ItemProperty 'HKCU:\Software\Classes\Directory\shell\pdf-epub\shell\1-solo\command').'(default)'
-        if ($orden -ne "`"$exe`" --menu --sin-subcarpetas `"%1`"") { throw "Menú contextual inesperado: $orden" }
+        if ($orden -ne "`"$exe`" --sin-subcarpetas `"%1`"") { throw "Menú contextual inesperado: $orden" }
         Bien 'Menú contextual puesto, apuntando a esta instalación'
     } else { Bien 'Menú contextual sin poner (viene desactivado)' }
 }
@@ -123,6 +130,7 @@ $codigo = Instalar '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUS
 if ($codigo -ne 0) { throw "El instalador ha fallado: código $codigo" }
 if ((Get-Content -Raw "$Dir\instalacion").Trim() -ne 'instalador') { throw 'La marca de instalación no es «instalador»' }
 if (-not (Test-Path "$Dir\ocr\onnxruntime.dll") -or -not (Test-Path "$Dir\pdfium.dll")) { throw 'Faltan bibliotecas' }
+Licencias $Dir
 $acceso = Join-Path ([Environment]::GetFolderPath('Programs')) 'pdf→epub.lnk'
 if (-not (Test-Path $acceso)) { throw "Falta el acceso del menú Inicio ($acceso)" }
 if (-not (Select-String -Path $Config -Pattern '^idioma_app = 0$' -Quiet)) { throw 'La app no ha quedado en el idioma del sistema' }
@@ -131,7 +139,7 @@ Bien 'Instalado: marca, bibliotecas, acceso «pdf→epub» y la app en el idioma
 (Get-Content $Config) -replace '^idioma_app = 0$', 'idioma_app = 2' | Set-Content $Config
 Menu $true $Exe
 $abrir = (Get-ItemProperty 'HKCU:\Software\Classes\Applications\pdf-epub-app.exe\shell\open\command').'(default)'
-if ($abrir -ne "`"$Exe`" --menu `"%1`"") { throw "«Abrir con» inesperado: $abrir" }
+if ($abrir -ne "`"$Exe`" `"%1`"") { throw "«Abrir con» inesperado: $abrir" }
 Bien '«Abrir con» puesto'
 ProbarOrden (Join-Path $Dir 'pdf-epub.exe') 'cli'
 Autoprueba $Exe 'instalada'
@@ -188,6 +196,7 @@ $portable = Join-Path $Tmp 'portable'
 Expand-Archive $Zip -DestinationPath $portable
 $exe = Join-Path $portable 'pdf-epub\pdf-epub-app.exe'
 if ((Get-Content -Raw "$portable\pdf-epub\instalacion").Trim() -ne 'portable') { throw 'La marca de la portable no es «portable»' }
+Licencias (Join-Path $portable 'pdf-epub')
 Remove-Item -Recurse -Force $env:APPDATA    # como en un equipo donde nunca se ha instalado
 ProbarOrden (Join-Path $portable 'pdf-epub\pdf-epub.exe') 'cli-portable'
 Autoprueba $exe 'portable'

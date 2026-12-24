@@ -12,6 +12,9 @@
 #   clave pública que lleva la app, y la atestación de procedencia (si el repositorio es público). Mientras el
 #   repositorio es privado, la Release queda como borrador.
 #
+# Las acciones van fijadas por su SHA (una etiqueta se puede mover) y nada de lo que se publica usa caché: sale entero
+# de este código, y no de lo que dejó otra ejecución.
+#
 # A mano (Actions › Compilar › Run workflow): todo menos publicar; los archivos quedan como artefactos.
 #
 # Secrets: MINISIGN_SECRET_KEY (el contenido de pdf-epub-minisign.key) y MINISIGN_PASSWORD; ANDROID_KEYSTORE (el
@@ -35,18 +38,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            target
-            recursos/.descargas
-          key: windows-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'herramientas/recursos.sh') }}
-          restore-keys: windows-${{ env.RUST_VERSION }}-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Rust ${{ env.RUST_VERSION }}
         run: |
@@ -60,14 +52,22 @@ jobs:
       - name: Compilar
         run: cargo build --locked --release -p pdf-epub-app -p pdf-epub
 
+      - name: Licencias de las bibliotecas
+        run: python -I herramientas/licencias.py win-x64
+
+      # Siempre esta versión, con su suma, y no la que traiga la máquina
       - name: Inno Setup
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          $f = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe -OutFile $f
+          if ((Get-FileHash $f).Hash -ne '9C73C3BAE7ED48D44112A0F48E66742C00090BDB5BEF71D9D3C056C66E97B732') { throw 'Inno Setup no es el esperado' }
+          $p = Start-Process $f '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS /DIR=C:\InnoSetup' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup no se instala: $($p.ExitCode)" }
 
       - name: Empaquetar
-        run: packaging\windows\empaquetar.ps1
+        run: packaging\windows\empaquetar.ps1 -Inno C:\InnoSetup\ISCC.exe
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
           path: dist/pdf-epub-*-windows-x64-*
@@ -82,14 +82,14 @@ jobs:
     runs-on: ${{ matrix.sistema }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Sistema
         run: |
           $os = Get-CimInstance Win32_OperatingSystem
           "$($os.Caption) $($os.Version) (compilación $($os.BuildNumber))"
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: windows
           path: dist
@@ -102,28 +102,15 @@ jobs:
     container: almalinux:9
     timeout-minutes: 60
     steps:
-      - name: Lo que necesitan checkout y la caché
-        run: dnf install -y -q git tar gzip zstd
+      - name: Lo que necesita checkout
+        run: dnf install -y -q git tar gzip
 
-      - uses: actions/checkout@v7
-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            /github/home/.cargo/bin
-            /github/home/.cargo/registry/index
-            /github/home/.cargo/registry/cache
-            /github/home/.cargo/git/db
-            /github/home/.rustup
-            target/almalinux9
-            recursos/.descargas
-          key: almalinux9-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'herramientas/recursos.sh', 'packaging/linux/empaquetar.sh') }}
-          restore-keys: almalinux9-${{ env.RUST_VERSION }}-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Compilar y empaquetar (.deb, .rpm, AppImage y .tar.gz)
         run: packaging/linux/compilar-almalinux.sh
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux
           path: |
@@ -178,9 +165,9 @@ jobs:
             *) dnf install -y -q bash findutils tar gzip ;;
           esac
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: linux
           path: dist
@@ -214,25 +201,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/bin/cargo-ndk
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            target
-            recursos/.descargas
-          key: android-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'herramientas/recursos.sh') }}
-          restore-keys: android-${{ env.RUST_VERSION }}-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Rust ${{ env.RUST_VERSION }} y cargo-ndk
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal -t aarch64-linux-android,x86_64-linux-android
           rustup default "$RUST_VERSION"
-          command -v cargo-ndk > /dev/null || cargo install cargo-ndk --version 4.1.2 --locked
+          cargo install cargo-ndk --version 4.1.2 --locked
 
       - name: Recursos (PDFium, ONNX Runtime y los modelos del OCR)
         run: |
@@ -260,13 +235,19 @@ jobs:
           grep -q 'SHA-256 digest: 581333218ea0867811eb9e93c7ca6bdf3f74c6607f8fc9f1153db0377e38ba55' "$RUNNER_TEMP/certificado.txt" \
             || { echo "El APK no está firmado con la clave de pdf-epub"; exit 1; }
 
-      - uses: actions/upload-artifact@v7
+      - name: Los dos APK llevan las licencias de terceros
+        run: |
+          for apk in dist/*.apk dist-prueba/*.apk; do
+            unzip -p "$apk" assets/LICENCIAS-DE-TERCEROS.txt | grep -c PDFium
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
           path: dist/pdf-epub-*-android-arm64.apk
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-prueba
           path: dist-prueba/
@@ -277,9 +258,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: android-prueba
           path: dist-prueba
@@ -317,7 +298,7 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           android/probar-emulador.sh dist-prueba/*.apk capturas-android
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: capturas-android
@@ -328,24 +309,25 @@ jobs:
     needs: [windows-pruebas, linux-pruebas, android-pruebas]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write      # crear la Release
       id-token: write      # atestación: identidad del workflow ante Sigstore
       attestations: write  # atestación: guardarla en el repositorio
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: windows
           path: dist
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: linux
           path: dist
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: android
           path: dist
@@ -385,7 +367,7 @@ jobs:
 
       - name: Atestación de procedencia
         if: ${{ !github.event.repository.private }}
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/pdf-epub*

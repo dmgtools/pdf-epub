@@ -6,7 +6,7 @@
 # PAQUETES="deb rpm appimage targz" (por defecto, todos) elige cuáles se hacen.
 #
 # Necesita los ejecutables `pdf-epub-app` y `pdf-epub` (cargo build --release), los recursos de linux-x64
-# (herramientas/recursos.sh linux-x64), mksquashfs (squashfs-tools) y curl. Descarga nfpm (goreleaser/nfpm, hace el
+# (herramientas/recursos.sh linux-x64), cargo y python3 (herramientas/licencias.py), mksquashfs (squashfs-tools) y curl. Descarga nfpm (goreleaser/nfpm, hace el
 # .deb y el .rpm) y el arranque de AppImage (AppImage/type2-runtime, revisado el 09/12/2026: sin red, firmado con
 # GPG y 0/70 en VirusTotal) solo si coinciden con su SHA-256 fijada.
 #
@@ -67,7 +67,8 @@ install -m 755 "$BIN/pdf-epub-app" "$BIN/pdf-epub" "$APP/"
 install -m 644 "$RECURSOS/libpdfium.so" "$APP/"
 install -m 644 "$RECURSOS/ocr/libonnxruntime.so" "$RECURSOS/ocr/det.onnx" "$RECURSOS/ocr/rec.onnx" \
     "$RECURSOS/ocr/dict.txt" "$APP/ocr/"
-install -m 644 "$RAIZ/LICENSE" "$APP/"
+python3 -I "$RAIZ/herramientas/licencias.py" linux-x64
+install -m 644 "$RAIZ/LICENSE" "$RECURSOS/LICENCIAS-DE-TERCEROS.txt" "$APP/"
 "$APP/pdf-epub-app" --version
 "$APP/pdf-epub" --version
 

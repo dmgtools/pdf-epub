@@ -63,6 +63,12 @@ librerias() {
     bien "Bibliotecas: no falta ninguna"
 }
 
+# Los textos de las licencias de terceros van en la carpeta de la app ($1).
+licencias() {
+    grep -q PDFium "$1/LICENCIAS-DE-TERCEROS.txt" || fallo "faltan las licencias de terceros"
+    bien "Lleva las licencias de terceros"
+}
+
 xvfb() {
     command -v Xvfb > /dev/null || return 1
     if [ -z "${DISPLAY:-}" ]; then
@@ -154,12 +160,13 @@ case "$orden" in
         instalar
         [ "$(cat /usr/lib/pdf-epub/instalacion)" = "$1" ] || fallo "la marca de instalación no es «$1»"
         [ -f /usr/share/applications/pdf-epub.desktop ] || fallo "falta el lanzador"
-        grep -q '^Exec="/usr/bin/pdf-epub-app" --menu %F$' /usr/share/applications/pdf-epub.desktop || fallo "lanzador raro"
+        grep -q '^Exec="/usr/bin/pdf-epub-app" %F$' /usr/share/applications/pdf-epub.desktop || fallo "lanzador raro"
         [ -f /usr/share/icons/hicolor/256x256/apps/pdf-epub.png ] && [ -f /usr/share/icons/hicolor/scalable/apps/pdf-epub.svg ] \
             || fallo "faltan los iconos"
         bien "Instalado: marca «$1», lanzador e iconos"
         pdf-epub --version; pdf-epub-app --version
         librerias /usr/lib/pdf-epub
+        licencias /usr/lib/pdf-epub
         cli pdf-epub
         if xvfb; then ventana si pdf-epub-app; else echo "⚪ Sin Xvfb: la ventana no se prueba"; fi
         usuario_con_menu ;;
@@ -183,12 +190,14 @@ case "$orden" in
         "$archivo" --version
         (cd "$TMP" && "$archivo" --appimage-extract > /dev/null)
         librerias "$TMP/squashfs-root/usr/lib/pdf-epub"
+        licencias "$TMP/squashfs-root/usr/lib/pdf-epub"
         cli "$archivo" pdf-epub
         if xvfb; then ventana no "$archivo"; else echo "⚪ Sin Xvfb: la ventana no se prueba"; fi ;;
     targz)
         tar xzf "$RAIZ"/dist/pdf-epub-*-linux-x86_64.tar.gz -C "$TMP"
         [ "$(cat "$TMP/pdf-epub/instalacion")" = tar.gz ] || fallo "la marca de instalación no es «tar.gz»"
         librerias "$TMP/pdf-epub"
+        licencias "$TMP/pdf-epub"
         cli "$TMP/pdf-epub/pdf-epub"
         if xvfb; then ventana no "$TMP/pdf-epub/pdf-epub-app"; else echo "⚪ Sin Xvfb: la ventana no se prueba"; fi ;;
     wayland)

@@ -78,5 +78,12 @@ en la tabla de estado de ese plan.
 - Releases: `SHA256SUMS.txt`, firmas minisign `.minisig` y atestación de procedencia. El actualizador solo
   instala si coinciden la suma y la firma.
 - Las claves (minisign, keystore del APK) nunca entran en el repositorio.
+- **Workflows:** las acciones van fijadas por su SHA, con la versión en un comentario, e Inno Setup, por versión
+  y suma. En `compilar.yml` nada usa caché: lo que se publica sale entero del código. La caché
+  solo va en `pruebas.yml`.
+- **Licencias de terceros:** `herramientas/licencias.py <plataforma>` (después de `recursos.sh`) reúne en
+  `LICENCIAS-DE-TERCEROS.txt` las de todo lo que va dentro, y cada paquete lo lleva junto a la app (en Android, en los
+  *assets* del APK). Falla si a una biblioteca le falta el texto: se añade en `packaging/licencias/`. Al meter en la app
+  algo que no sea una biblioteca de Rust (iconos, modelos, binarios), hay que añadirlo a su lista.
 - Interfaz con Slint, con el estilo nativo de cada sistema (Fluent en Windows y Linux, Material en Android), y
   licencia *royalty-free* de Slint: el diálogo «Acerca de» incluye `AboutSlint`.
