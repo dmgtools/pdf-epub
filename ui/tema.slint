@@ -389,7 +389,7 @@ export global Textos {
         return @tr("{0} EPUB guardados en «{1}»", n, carpeta);
     }
 
-    /// Una línea del resumen que se copia: «✅ Convertido · /ruta/Soy leyenda.pdf · 160 páginas · …».
+    /// Una línea del resumen que se copia: «✅ Convertido · /ruta/Novela.pdf · 160 páginas · …».
     public pure function linea_copiada(a: Archivo, ruta: string) -> string {
         let marca = (a.estado == EstadoArchivo.convertido || a.estado == EstadoArchivo.ya_existia) ? "✅"
             : (a.estado == EstadoArchivo.revisar_ocr || a.estado == EstadoArchivo.como_imagenes) ? "🟠" : "❌";

@@ -20,7 +20,7 @@ fn tamano_completo() -> slint::LogicalSize {
 fn archivo(nombre: &str, estado: EstadoArchivo) -> Archivo {
     Archivo {
         nombre: nombre.into(),
-        carpeta: "/home/dani/Libros".into(),
+        carpeta: "/home/ana/Libros".into(),
         estado,
         fase: Fase::Leyendo,
         motivo: Motivo::Ninguno,
@@ -38,24 +38,24 @@ fn modelo(v: Vec<Archivo>) -> ModelRc<Archivo> {
 
 fn cola() -> Vec<Archivo> {
     vec![
-        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, 0.0, 0.0),
-        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, 0.0, 0.0),
-        Archivo { fase: Fase::Ocr, pagina: 23, paginas: 40, ..archivo("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::Convirtiendo) },
-        archivo("El extranjero - Albert Camus.pdf", EstadoArchivo::EnEspera),
-        archivo("Tirant lo Blanc.pdf", EstadoArchivo::EnEspera),
-        archivo("Attention Is All You Need.pdf", EstadoArchivo::EnEspera),
-        archivo("Constitución española.pdf", EstadoArchivo::EnEspera),
+        hecho("Novela.pdf", EstadoArchivo::Convertido, 160, 2, 0, 0.0, 0.0),
+        hecho("Divulgación científica.pdf", EstadoArchivo::Convertido, 366, 118, 0, 0.0, 0.0),
+        Archivo { fase: Fase::Ocr, pagina: 23, paginas: 40, ..archivo("Llibre antic (escanejat).pdf", EstadoArchivo::Convirtiendo) },
+        archivo("Relatos cortos.pdf", EstadoArchivo::EnEspera),
+        archivo("Novel·la en català.pdf", EstadoArchivo::EnEspera),
+        archivo("Article in English.pdf", EstadoArchivo::EnEspera),
+        archivo("Documento firmado.pdf", EstadoArchivo::EnEspera),
     ]
 }
 
 fn resultado() -> Vec<Archivo> {
     vec![
-        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, 412.0, 0.9),
-        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, 14540.8, 4.8),
-        hecho("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::RevisarOcr, 40, 3, 40, 380.0, 11.2),
-        hecho("El extranjero - Albert Camus.pdf", EstadoArchivo::Convertido, 63, 0, 0, 198.0, 0.4),
-        hecho("Tirant lo Blanc.pdf", EstadoArchivo::YaExistia, 1169, 0, 0, 3174.4, 0.0),
-        hecho("Mortadelo y Filemón - El sulfato atómico.pdf", EstadoArchivo::ComoImagenes, 44, 44, 0, 23244.8, 3.3),
+        hecho("Novela.pdf", EstadoArchivo::Convertido, 160, 2, 0, 412.0, 0.9),
+        hecho("Divulgación científica.pdf", EstadoArchivo::Convertido, 366, 118, 0, 14540.8, 4.8),
+        hecho("Llibre antic (escanejat).pdf", EstadoArchivo::RevisarOcr, 40, 3, 40, 380.0, 11.2),
+        hecho("Relatos cortos.pdf", EstadoArchivo::Convertido, 63, 0, 0, 198.0, 0.4),
+        hecho("Novel·la en català.pdf", EstadoArchivo::YaExistia, 1169, 0, 0, 3174.4, 0.0),
+        hecho("Cómic de aventuras - Primer volumen.pdf", EstadoArchivo::ComoImagenes, 44, 44, 0, 23244.8, 3.3),
         Archivo { ..archivo("Contrato de alquiler.pdf", EstadoArchivo::Protegido) },
         Archivo { motivo: Motivo::Danado, ..archivo("Apuntes (descarga incompleta).pdf", EstadoArchivo::Error) },
     ]
@@ -71,12 +71,12 @@ fn lista() -> Vec<Archivo> {
         ..archivo(nombre, estado)
     };
     vec![
-        leido("Soy leyenda.pdf", EstadoArchivo::ConTexto, 160, 1843.0, "es"),
-        Archivo { firmado: true, ..leido("Constitución española.pdf", EstadoArchivo::ConTexto, 64, 905.0, "es") },
-        Archivo { escaneadas: 40, ..leido("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::Escaneado, 40, 31232.0, "") },
-        Archivo { escaneadas: 12, ..leido("Cosmos - Carl Sagan.pdf", EstadoArchivo::Mixto, 366, 22118.0, "es") },
-        leido("Astérix (cómic).pdf", EstadoArchivo::ComoImagenes, 48, 40960.0, ""),
-        Archivo { ya_tiene: 3, nuevo_nombre: "Tirant lo Blanc (2).epub".into(), ..leido("Tirant lo Blanc.pdf", EstadoArchivo::ConTexto, 812, 4710.0, "ca") },
+        leido("Novela.pdf", EstadoArchivo::ConTexto, 160, 1843.0, "es"),
+        Archivo { firmado: true, ..leido("Documento firmado.pdf", EstadoArchivo::ConTexto, 64, 905.0, "es") },
+        Archivo { escaneadas: 40, ..leido("Llibre antic (escanejat).pdf", EstadoArchivo::Escaneado, 40, 31232.0, "") },
+        Archivo { escaneadas: 12, ..leido("Divulgación científica.pdf", EstadoArchivo::Mixto, 366, 22118.0, "es") },
+        leido("Cómic de aventuras - Primer volumen.pdf", EstadoArchivo::ComoImagenes, 48, 40960.0, ""),
+        Archivo { ya_tiene: 3, nuevo_nombre: "Novel·la en català (2).epub".into(), ..leido("Novel·la en català.pdf", EstadoArchivo::ConTexto, 812, 4710.0, "ca") },
         archivo("Apuntes con contraseña.pdf", EstadoArchivo::Protegido),
         Archivo { limite: 2000, limite_paginas: true, ..leido("Enciclopedia.pdf", EstadoArchivo::Limite, 2450, 190464.0, "es") },
         Archivo { motivo: Motivo::NoEsPdf, ..archivo("factura.pdf", EstadoArchivo::Error) },

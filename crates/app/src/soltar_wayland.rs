@@ -277,13 +277,13 @@ mod tests {
 
     #[test]
     fn lista_de_archivos_de_un_gestor() {
-        let datos = b"# soltado desde Nautilus\r\nfile:///home/ana/Libros/El%20extranjero.pdf\r\n\
+        let datos = b"# soltado desde Nautilus\r\nfile:///home/ana/Libros/Una%20novela.pdf\r\n\
             file://localhost/home/ana/Mis%20PDF\r\nfile://otra-maquina/home/x.pdf\r\nhttps://ejemplo.org/a.pdf\r\n\
             file:///home/ana/Cr%C3%B2niques%20%2350%25.pdf\n";
         assert_eq!(
             rutas_de_lista_uri(datos),
             vec![
-                PathBuf::from("/home/ana/Libros/El extranjero.pdf"),
+                PathBuf::from("/home/ana/Libros/Una novela.pdf"),
                 PathBuf::from("/home/ana/Mis PDF"),
                 PathBuf::from("/home/ana/Cròniques #50%.pdf"),
             ]
