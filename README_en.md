@@ -8,6 +8,11 @@
 
 # <img src="ui/icono/pdf-epub.svg" alt="" width="48" height="48" align="center"> Conversor PDF a EPUB
 
+> [!WARNING]
+> **Use at your own risk.** This project is provided “as is”, without warranty of any kind. If you clone, download or
+> use it, you do so entirely under your own responsibility: to the extent permitted by law, the author is not liable for
+> any damage, data loss or other problems it may cause.
+
 Turns your PDFs into **EPUB** e-books on your own computer and **offline**: drop a PDF, several, or a folder, look at the list, click “Convert”, and each EPUB appears next to its PDF, with the same name. For **Windows, Linux and Android**, in Spanish, Catalan and English.
 
 ![List of PDFs to convert: pages, size and language of each one, those that ask for a password and the Convert button](docs/capturas/en/escritorio-lista.png)
